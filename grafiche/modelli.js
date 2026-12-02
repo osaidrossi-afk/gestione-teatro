@@ -34,14 +34,10 @@
 
   function conStrato(r, nome) { r.strato = nome; return r }
 
+  // i cantanti nell'ordine scritto (da uno a quattro, 2/12/2026), poi il pianista
   function artisti(d) {
-    var r1 = ['Mezzo-soprano', 'Tenor', 'Baritone'].indexOf(d.ruolo1) >= 0 ? d.ruolo1 : 'Soprano'
-    var r2 = d.ruolo2 || 'Baritone'
-    return [
-      { ruolo: r1, nome: d.soprano },
-      { ruolo: r2, nome: d.voce2 },
-      { ruolo: 'Piano', nome: d.pianista },
-    ]
+    return (d.cantanti || []).map(function (c) { return { ruolo: c.ruolo || 'Soprano', nome: c.nome } })
+      .concat([{ ruolo: 'Piano', nome: d.pianista }])
   }
 
   function larghezzaRiga(ctx, ln, ls) {
@@ -55,27 +51,42 @@
   // ---------- nomi degli artisti ----------
   // Come nei template del 17/11/2026: ruolo in grassetto e nome accanto, tutto dello stesso corpo e dello stesso rosso.
   // Sugli schermi esterni uno per riga; sul ledwall e sugli schermi interni tutti e tre su una riga, separati da « | ».
-  // Se la riga piu lunga non entra nella larghezza del template, tutto il blocco si rimpicciolisce insieme.
+  // Se la riga piu lunga non entra nella larghezza del template, tutto il blocco si rimpicciolisce insieme; lo stesso se
+  // le righe non stanno nell'altezza libera prima di «CONCERT PROGRAM» (cfg.maxAlto: con piu cantanti le righe crescono).
+  // Sulla riga sola, con piu di tre nomi, si va su due righe se cosi il testo resta piu grande.
   function nomi(d, ctx, cfg) {
     var lista = artisti(d).filter(function (a) { return String(a.nome || '').trim() })
-    var unaRiga = !!cfg.unaRiga
     var C = cfg.colore || ROSSO
-    var parti = function (a, k, ultimo) {
+    var parti = function (a, k, conBarra) {
       var p = [{ t: a.ruolo + ' ', f: 'serifb', size: cfg.size * k, color: C },
         { t: String(a.nome || '').trim(), f: 'serif', size: cfg.size * k, color: C }]
-      if (unaRiga && !ultimo) p.push({ t: '  |  ', f: 'serif', size: cfg.size * k, color: C })
+      if (conBarra) p.push({ t: '  |  ', f: 'serif', size: cfg.size * k, color: C })
       return p
     }
-    var costruisci = function (k) {
-      if (!unaRiga) return lista.map(function (a, i) { return conStrato(riga2(parti(a, k, true)), 'n' + (i + 1)) })
-      var tutte = []
-      lista.forEach(function (a, i) { tutte = tutte.concat(parti(a, k, i === lista.length - 1)) })
-      return [conStrato(riga2(tutte), 'n1')]
+    var dispone = function (gruppi, k) {
+      return gruppi.map(function (g, gi) {
+        var tutte = []
+        g.forEach(function (a, i) { tutte = tutte.concat(parti(a, k, i < g.length - 1)) })
+        return conStrato(riga2(tutte), 'n' + (gi + 1))
+      })
     }
-    var massima = 0
-    costruisci(1).forEach(function (ln) { massima = Math.max(massima, larghezzaRiga(ctx, ln, cfg.ls || 0)) })
-    var k = massima > cfg.width ? Math.max(0.55, cfg.width / massima) : 1
-    return { nome: 'nomi', left: cfg.left, top: cfg.top, width: cfg.width, align: 'center', lh: cfg.lh, ls: cfg.ls, lines: costruisci(k) }
+    var scala = function (gruppi) {
+      var massima = 0
+      dispone(gruppi, 1).forEach(function (ln) { massima = Math.max(massima, larghezzaRiga(ctx, ln, cfg.ls || 0)) })
+      var k = massima > cfg.width ? cfg.width / massima : 1
+      if (cfg.maxAlto) k = Math.min(k, cfg.maxAlto / (gruppi.length * cfg.size * cfg.lh))
+      return k
+    }
+    var gruppi = cfg.unaRiga ? [lista] : lista.map(function (a) { return [a] })
+    if (cfg.unaRiga && lista.length > 3) {
+      var meta = Math.ceil(lista.length / 2)
+      var due = [lista.slice(0, meta), lista.slice(meta)]
+      if (scala(due) > scala(gruppi)) gruppi = due
+    }
+    var k = Math.max(0.5, scala(gruppi))
+    // su due righe il blocco sale di cfg.suSeDue, nello spazio libero sotto il sottotitolo, per non toccare «CONCERT PROGRAM»
+    var alto = cfg.top - (cfg.unaRiga && gruppi.length > 1 ? cfg.suSeDue || 0 : 0)
+    return { nome: 'nomi', left: cfg.left, top: alto, width: cfg.width, align: 'center', lh: cfg.lh, ls: cfg.ls, lines: dispone(gruppi, k) }
   }
 
   // ---------- programma ----------
@@ -325,7 +336,7 @@
             { left: 553.078 * K, width: 418.922 * K, top: 758.665 * K, maxY: 1495 * K },
           ] })
         return con([
-          nomi(d, ctx, { left: 0, top: 481.203 * K, width: 1080 * K, size: 34.6666 * K, lh: 1.36, ls: 0.026, colore: I }),
+          nomi(d, ctx, { left: 0, top: 481.203 * K, width: 1080 * K, size: 34.6666 * K, lh: 1.36, ls: 0.026, colore: I, maxAlto: (657.528 - 481.203 - 8) * K }),
           { nome: 'titolo', left: 298.329 * K, top: 657.528 * K, width: 483.342 * K, align: 'center', lh: 1.05, ls: 0, lines: [
             conStrato(riga('sansb', 35.6872 * K, I, 'CONCERT PROGRAM'), 't1'),
             conStrato(riga('sans', 25 * K, I, quando(d).toUpperCase() + ' ' + d.orario, 1.3), 't2'),
@@ -352,7 +363,7 @@
             { left: 2212, width: 1212, top: 1761.3, maxY: 3470 },
           ] })
         return con([
-          nomi(d, ctx, { left: 352.4, top: 1306.2, width: 3519.2, size: 76.691, lh: 1.13, ls: 0.026, unaRiga: true, colore: I }),
+          nomi(d, ctx, { left: 352.4, top: 1306.2, width: 3519.2, size: 76.691, lh: 1.13, ls: 0.026, unaRiga: true, colore: I, maxAlto: 1501.9 - 1306.2 - 10 + 60, suSeDue: 60 }),
           { nome: 'titolo', left: 1324.5, top: 1501.9, width: 1575, align: 'center', lh: 1.05, ls: 0, lines: [
             riga('sansb', 94.564, I, 'CONCERT PROGRAM'),
           ] },
@@ -381,7 +392,7 @@
             { left: 2696, width: 611, top: 466.5 * K, maxY: 1820 },
           ] })
         return con([
-          nomi(d, ctx, { left: 420.248 * K, top: 332.604 * K, width: 1079.5 * K, size: 23.525 * K, lh: 1.13, ls: 0.026, unaRiga: true, colore: I }),
+          nomi(d, ctx, { left: 420.248 * K, top: 332.604 * K, width: 1079.5 * K, size: 23.525 * K, lh: 1.13, ls: 0.026, unaRiga: true, colore: I, maxAlto: (414.1 - 332.604 - 4) * K }),
           { nome: 'titolo', left: 718.4 * K, top: 414.1 * K, width: 483.1 * K, align: 'center', lh: 1.05, ls: 0, lines: [
             riga('sansb', 29.007 * K, I, 'CONCERT PROGRAM'),
           ] },

@@ -92,6 +92,9 @@
     .su-misura { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 560px) { .su-misura { grid-template-columns: 1fr; } }
     .codice { display: flex; gap: 6px; align-items: center; }
+    .cantante-nome-riga { display: flex; gap: 6px; align-items: center; }
+    .cantante-nome-riga input { flex: 1; min-width: 0; }
+    .togli-cantante { flex: none; width: 44px; height: 44px; padding: 0; }
     .codice input[type="text"] { flex: 1; text-transform: lowercase; }
     .codice input[type="color"] { width: 46px; height: 44px; padding: 2px; flex: none; }
   </style>
@@ -107,8 +110,8 @@
         <details id="guida">
           <summary id="h-guida">Come funziona questa pagina</summary>
           <p class="fisso">Si scrive una volta sola e la pagina prepara da sola tutte le grafiche della serata: schermi esterni, ledwall e schermi interni.</p>
-          <p class="fisso"><strong>1. La serata</strong> — il giorno e l'orario di Voci d'Italia. «Titolo sulle grafiche» è quasi sempre «Stasera»: scegli «Domani» solo se la grafica va messa online il giorno prima. Questa pagina è sempre la stessa: con «Vedi una serata già fatta» riapri una data passata, con «+ Prepara la prossima serata» torni a scrivere quella nuova.</p>
-          <p class="fisso"><strong>2. Artisti</strong> — prima voce (soprano, mezzosoprano, tenore o baritono: se cantano due uomini, scegli qui il primo) e il nome, poi la seconda voce (scegli il ruolo dal menu) e il nome, e il pianista (con «M°» davanti, es. «M° Mario Rossi»).</p>
+          <p class="fisso"><strong>1. La serata</strong> — il giorno e l'orario di Voci d'Italia. «Titolo sulle grafiche» è quasi sempre «Stasera»: scegli «Domani» solo se la grafica va messa online il giorno prima. Questa pagina è sempre la stessa: con «Vedi una serata già fatta» riapri una data passata, con «+ Prepara la prossima serata» torni a scrivere quella nuova. Se una serata si ripete uguale (stessi cantanti e stesso programma), aprila e usa «Copia questa serata su un altro giorno».</p>
+          <p class="fisso"><strong>2. Artisti</strong> — per ogni cantante la voce (soprano, tenore, baritono…) e il nome, nell'ordine in cui vanno sulle grafiche. Di solito sono due: se sono di più, «+ Aggiungi un cantante» (fino a quattro); con ✕ se ne toglie uno. Poi il pianista (con «M°» davanti, es. «M° Mario Rossi»).</p>
           <p class="fisso"><strong>3. Programma</strong> — un brano alla volta con «+ Aggiungi un brano» (titolo, opera, autore), oppure incolla tutto il testo da WhatsApp con «Incolla il programma» e si compila da solo. Si possono riordinare le schede trascinandole dal ☰ o con le frecce.</p>
           <p class="fisso"><strong>4. Anteprima</strong> — nella sezione «Come vengono» si vede come verrà ogni grafica: usa le schede in alto per passare da una all'altra (esterni, ledwall, interni).</p>
           <p class="fisso"><strong>5. Quando tutto è a posto</strong> — scrivi il tuo nome in fondo alla pagina e premi «Conferma: è tutto pronto»: il teatro riceve un avviso che le grafiche sono pronte.</p>
@@ -130,31 +133,21 @@
         <label for="storico">Vedi una serata già fatta</label>
         <select id="storico"><option value="">— scegli una data —</option></select>
         <div class="azioni"><button type="button" id="nuova-serata">+ Prepara la prossima serata</button></div>
+        <details id="duplica-box" class="colori-box">
+          <summary>Copia questa serata su un altro giorno</summary>
+          <p class="fisso">Stessi cantanti, stesso programma e stessi colori, su un giorno nuovo. Prima apri la serata da copiare
+            (con «Vedi una serata già fatta»), poi scegli il giorno e premi «Copia la serata». La copia si apre da sola:
+            controllala e confermala come le altre.</p>
+          <label for="duplica-data">Copia sul giorno</label>
+          <input id="duplica-data" type="date" />
+          <div class="azioni"><button type="button" class="primario" id="duplica">Copia la serata</button></div>
+        </details>
       </section>
 
       <section class="card modifica" aria-labelledby="h-artisti">
         <h2 id="h-artisti">Artisti</h2>
-        <div class="riga">
-          <div><label for="ruolo1">Prima voce</label>
-            <select id="ruolo1">
-              <option value="Soprano">Soprano</option>
-              <option value="Mezzo-soprano">Mezzosoprano</option>
-              <option value="Tenor">Tenore</option>
-              <option value="Baritone">Baritono</option>
-            </select></div>
-          <div><label for="soprano">Nome</label><input id="soprano" autocomplete="off" /></div>
-        </div>
-        <div class="riga">
-          <div><label for="ruolo2">Seconda voce</label>
-            <select id="ruolo2">
-              <option value="Tenor">Tenore</option>
-              <option value="Baritone">Baritono</option>
-              <option value="Bass-baritone">Basso-baritono</option>
-              <option value="Bass">Basso</option>
-              <option value="Countertenor">Controtenore</option>
-            </select></div>
-          <div><label for="voce2">Nome</label><input id="voce2" autocomplete="off" /></div>
-        </div>
+        <div id="cantanti"></div>
+        <div class="azioni"><button type="button" id="nuovo-cantante">+ Aggiungi un cantante</button></div>
         <label for="pianista">Pianoforte <small>(con M° davanti al nome)</small></label><input id="pianista" autocomplete="off" placeholder="M° nome e cognome" />
       </section>
 
