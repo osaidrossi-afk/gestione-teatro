@@ -20,6 +20,11 @@
   var caricando = false
   var statoSerata = 'bozza'
   var BOZZA = 'grafiche-bozza-4'
+  // la serata che si vede: il suo giorno (anche mentre si sta scegliendo un altro giorno nel campo), se è nel database e quando è stata salvata
+  var dataAperta = ''
+  var esisteNelDb = false
+  var salvataAlle = null
+  var partenzaDa = ''
 
   var TABS = [
     { id: 'esterni', nome: 'Esterni', file: 'esterni', modello: function () { return 'esterni' } },
@@ -75,6 +80,8 @@
     return b
   }
 
+  // Ogni brano si legge in una riga (titolo, opera e autore) e si apre con un tocco per correggerlo: così il programma
+  // si vede tutto insieme, come sulla grafica. I brani ancora vuoti restano aperti, pronti da scrivere.
   function creaVoce(v) {
     var tipo = v.tipo === 'solo' || v.tipo === 'intervallo' ? v.tipo : 'brano'
     var d = el('div', 'voce ' + (tipo === 'solo' ? 'solo-piano' : tipo))
@@ -84,29 +91,75 @@
     maniglia.type = 'button'
     maniglia.setAttribute('aria-label', 'Trascina per spostare (oppure usa le frecce)')
     testa.appendChild(maniglia)
-    testa.appendChild(el('span', 'titolo-voce', tipo === 'solo' ? 'PEZZO SOLO PIANOFORTE' : tipo === 'intervallo' ? 'INTERVALLO · Interval Drink, Jazz Bar Open' : 'BRANO'))
+    testa.appendChild(el('span', 'titolo-voce', tipo === 'solo' ? 'SOLO PIANOFORTE' : tipo === 'intervallo' ? 'INTERVALLO' : 'BRANO'))
     testa.appendChild(bottone('▲', 'Sposta su', function () { sposta(d, -1) }))
     testa.appendChild(bottone('▼', 'Sposta giù', function () { sposta(d, 1) }))
     if (tipo !== 'intervallo') testa.appendChild(bottone('✕', 'Togli', function () { d.remove(); rinumera(); cambiato() }))
     d.appendChild(testa)
-    if (tipo === 'brano') {
-      d.appendChild(campo('titolo', 'Titolo', 'titolo del brano', 'lista-titoli', v.titolo))
-      var coppia = el('div', 'coppia')
-      coppia.appendChild(campo('opera', 'Opera o genere', 'es. from … oppure Romance for voice and piano', 'lista-opere', v.opera))
-      coppia.appendChild(campo('autore', 'Autore', 'nome e cognome dell’autore', 'lista-autori', v.autore))
-      d.appendChild(coppia)
-    } else if (tipo === 'solo') {
-      var w = el('div')
-      w.appendChild(el('label', null, 'Come si legge nella grafica'))
-      var t = el('textarea', 'testo-solo')
-      t.rows = 2
-      t.value = v.testo || 'Piano Solo'
-      t.setAttribute('aria-label', 'Testo del pezzo solo per pianoforte')
-      w.appendChild(t)
-      d.appendChild(w)
+    if (tipo === 'intervallo') {
+      d.appendChild(el('p', 'intervallo-nota', 'Interval Drink · Jazz Bar Open. Qui finisce la prima parte.'))
+    } else {
+      var riass = el('button', 'riassunto')
+      riass.type = 'button'
+      riass.setAttribute('aria-expanded', 'false')
+      riass.appendChild(el('span', 'r-titolo'))
+      riass.appendChild(el('span', 'r-sotto'))
+      riass.appendChild(el('span', 'r-modifica', '✎ Tocca per correggere'))
+      riass.addEventListener('click', function () { apriVoce(d, true, true) })
+      d.appendChild(riass)
+      var campi = el('div', 'campi')
+      if (tipo === 'brano') {
+        campi.appendChild(campo('titolo', 'Titolo', 'titolo del brano', 'lista-titoli', v.titolo))
+        var coppia = el('div', 'coppia')
+        coppia.appendChild(campo('opera', 'Opera o genere', 'es. from … oppure Romance for voice and piano', 'lista-opere', v.opera))
+        coppia.appendChild(campo('autore', 'Autore', 'nome e cognome dell’autore', 'lista-autori', v.autore))
+        campi.appendChild(coppia)
+      } else {
+        var w = el('div')
+        w.appendChild(el('label', null, 'Come si legge nella grafica'))
+        var t = el('textarea', 'testo-solo')
+        t.rows = 2
+        t.value = v.testo || 'Piano Solo'
+        t.setAttribute('aria-label', 'Testo del pezzo solo per pianoforte')
+        w.appendChild(t)
+        campi.appendChild(w)
+      }
+      var fatto = el('button', 'fatto', 'Fatto')
+      fatto.type = 'button'
+      fatto.addEventListener('click', function () { apriVoce(d, false); riass.focus() })
+      campi.appendChild(fatto)
+      d.appendChild(campi)
+      aggiornaRiassunto(d)
+      if (tipo === 'brano' && !String(v.titolo || '').trim()) apriVoce(d, true, false)
     }
     pronteManiglia(d, maniglia)
     return d
+  }
+
+  function apriVoce(d, aperta, fuoco) {
+    d.classList.toggle('aperta', !!aperta)
+    var r = d.querySelector('.riassunto')
+    if (r) r.setAttribute('aria-expanded', aperta ? 'true' : 'false')
+    if (aperta && fuoco) { var primo = d.querySelector('.campi input, .campi textarea'); if (primo) primo.focus() }
+    if (!aperta) aggiornaRiassunto(d)
+  }
+
+  function aggiornaRiassunto(d) {
+    var r = d.querySelector('.riassunto')
+    if (!r) return
+    var titolo, sotto
+    if (d.dataset.tipo === 'solo') {
+      titolo = 'Pezzo solo pianoforte'
+      sotto = String(d.querySelector('.testo-solo').value || '').trim().replace(/\s*\n\s*/g, ' · ')
+    } else {
+      titolo = String(d.querySelector('.titolo').value || '').trim()
+      sotto = [d.querySelector('.opera').value, d.querySelector('.autore').value].map(function (x) { return String(x || '').trim() }).filter(Boolean).join(' · ')
+    }
+    r.classList.toggle('r-vuoto', !titolo)
+    r.querySelector('.r-titolo').textContent = titolo || 'Brano senza titolo'
+    r.querySelector('.r-sotto').textContent = sotto
+    r.querySelector('.r-sotto').hidden = !sotto
+    r.setAttribute('aria-label', (titolo || 'Brano senza titolo') + (sotto ? ', ' + sotto : '') + '. Tocca per correggere')
   }
 
   function sposta(voce, verso) {
@@ -210,35 +263,39 @@
   var RUOLO_PREDEFINITO = ['Soprano', 'Tenor', 'Baritone', 'Mezzo-soprano']
   var MAX_CANTANTI = 4
 
+  // Un riquadro per cantante: in testa «Cantante 1» e «Togli», sotto la voce e il nome (il nome ha più spazio).
   function rigaCantante(c) {
-    var r = el('div', 'riga cantante')
+    var r = el('div', 'cantante')
+    var testa = el('div', 'cantante-testa')
+    testa.appendChild(el('strong', 'cantante-numero'))
+    var togli = el('button', 'togli togli-cantante', '✕ Togli')
+    togli.type = 'button'
+    togli.addEventListener('click', function () { r.remove(); aggiornaCantanti(); cambiato() })
+    testa.appendChild(togli)
+    r.appendChild(testa)
+    var campi = el('div', 'cantante-campi')
     var w1 = el('div')
-    var lab1 = el('label')
+    var lab1 = el('label', null, 'Voce')
     var sel = el('select', 'cantante-ruolo')
     RUOLI_CANTO.forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; sel.appendChild(o) })
     w1.appendChild(lab1)
     w1.appendChild(sel)
     var w2 = el('div')
-    var lab2 = el('label', null, 'Nome')
-    var dentro = el('div', 'cantante-nome-riga')
+    var lab2 = el('label', null, 'Nome e cognome')
     var nome = el('input', 'cantante-nome')
     nome.setAttribute('autocomplete', 'off')
     nome.value = c.nome || ''
-    var togli = el('button', 'togli-cantante', '✕')
-    togli.type = 'button'
-    togli.addEventListener('click', function () { r.remove(); aggiornaCantanti(); cambiato() })
-    dentro.appendChild(nome)
-    dentro.appendChild(togli)
     w2.appendChild(lab2)
-    w2.appendChild(dentro)
-    r.appendChild(w1)
-    r.appendChild(w2)
+    w2.appendChild(nome)
+    campi.appendChild(w1)
+    campi.appendChild(w2)
+    r.appendChild(campi)
     $('cantanti').appendChild(r)
     sel.value = RUOLI_CANTO.some(function (x) { return x[0] === c.ruolo }) ? c.ruolo : RUOLO_PREDEFINITO[Math.min(3, $('cantanti').children.length - 1)]
     return r
   }
 
-  // numeri, etichette collegate ai campi, ✕ solo se ne resta piu di uno, niente «aggiungi» oltre il massimo
+  // numeri, etichette collegate ai campi, «Togli» solo se ne resta piu di uno, niente «aggiungi» oltre il massimo
   function aggiornaCantanti() {
     var righe = $('cantanti').querySelectorAll('.cantante')
     righe.forEach(function (r, i) {
@@ -247,11 +304,11 @@
       sel.id = 'cantante-ruolo-' + (i + 1)
       nome.id = 'cantante-nome-' + (i + 1)
       lab[0].htmlFor = sel.id
-      lab[0].textContent = 'Voce ' + (i + 1)
       lab[1].htmlFor = nome.id
+      r.querySelector('.cantante-numero').textContent = 'Cantante ' + (i + 1)
       var togli = r.querySelector('.togli-cantante')
       togli.hidden = righe.length < 2
-      togli.setAttribute('aria-label', 'Togli la voce ' + (i + 1))
+      togli.setAttribute('aria-label', 'Togli il cantante ' + (i + 1))
     })
     $('nuovo-cantante').hidden = righe.length >= MAX_CANTANTI
   }
@@ -388,6 +445,23 @@
     }, ritardo)
   }
 
+  // ---------- barra in alto: quale serata e a che punto è ----------
+  function giornoLeggibile(iso) { return iso.split('-').reverse().join('/') }
+  function giornoLungo(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) }
+  function ora(t) { return new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) }
+
+  function aggiornaBarra() {
+    var d = dataAperta || $('data').value
+    var b = $('barra-giorno')
+    b.textContent = d ? giornoLungo(d) : 'Scegli il giorno'
+    b.title = d ? 'Stai guardando la serata di ' + giornoLungo(d) : ''
+    var s = $('barra-stato')
+    if (caricando) { s.className = 'chip'; s.textContent = 'Apro…' }
+    else if (statoSerata === 'confermata') { s.className = 'chip ok'; s.textContent = '✓ Confermata' }
+    else if (esisteNelDb) { s.className = 'chip attesa'; s.textContent = 'Da confermare' }
+    else { s.className = 'chip'; s.textContent = 'Non ancora salvata' }
+  }
+
   // ---------- conferma ----------
   function mostraConferma(stato, quando, chi) {
     statoSerata = stato
@@ -397,7 +471,7 @@
       var q = quando ? new Date(quando) : null
       box.hidden = false
       box.className = 'controllo ok'
-      box.textContent = 'Confermata' + (q ? ' il ' + q.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' alle ' + q.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '') +
+      box.textContent = 'Confermata' + (q ? ' il ' + q.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' alle ' + ora(q) : '') +
         (chi ? ' da ' + chi : '') + '. Il teatro è stato avvisato. Se cambi qualcosa, va confermata di nuovo.'
       b.textContent = 'Confermata ✓'
       b.disabled = true
@@ -406,6 +480,7 @@
       b.textContent = 'Conferma: è tutto pronto'
       b.disabled = false
     }
+    aggiornaBarra()
   }
 
   // Prima di confermare si controllano tutte le grafiche (in piccolo): se qualcosa non entra o manca, non si conferma.
@@ -425,8 +500,8 @@
 
   function conferma() {
     var mancano = campiMancanti(leggiForm())
-    if (mancano) { messaggio('Mancano ancora ' + mancano + ' campi (artisti, orario o titoli dei brani). Completali, poi conferma.', 'attenzione'); return }
-    if (!$('chisei').value.trim()) { messaggio('Scrivi il tuo nome in fondo alla pagina («Il tuo nome»), così il teatro sa chi ha confermato.', 'attenzione'); $('chisei').focus(); return }
+    if (mancano) { messaggio('Mancano ancora ' + mancano + ' campi (cantanti, pianista, orario o titoli dei brani). Completali, poi conferma.', 'attenzione'); return }
+    if (!$('chisei').value.trim()) { messaggio('Scrivi il tuo nome nel campo sopra il tasto «Conferma», così il teatro sa chi ha confermato.', 'attenzione'); $('chisei').focus(); return }
     $('conferma').disabled = true
     messaggio('Controllo le grafiche e confermo…')
     verificaTutte().then(function (problemi) {
@@ -434,10 +509,11 @@
       return salva(true)
     }).then(function (ok) {
       if (!ok) throw new Error('salvataggio')
-      return chiamata('grafiche_conferma', { chiave: chiave, la_data: $('data').value, chi: $('chisei').value })
+      return chiamata('grafiche_conferma', { chiave: chiave, la_data: dataAperta, chi: $('chisei').value })
     }).then(function (r) {
       mostraConferma('confermata', r.confermata_il, $('chisei').value)
-      messaggio('Fatto: serata confermata. Il teatro è stato avvisato.', 'ok')
+      aggiornaElenco()
+      messaggio('Fatto: serata del ' + giornoLeggibile(dataAperta) + ' confermata. Il teatro è stato avvisato.', 'ok')
     }).catch(function (e) {
       $('conferma').disabled = false
       var t = e && e.message ? e.message : ''
@@ -461,11 +537,16 @@
   }
 
   // ---------- messaggi, bozza, salvataggio ----------
+  // L'avviso compare in basso, sopra la pagina, dovunque uno sia arrivato (prima stava sotto l'anteprima e dal telefono
+  // non si vedeva). Quelli verdi spariscono da soli; gli altri restano finché non si chiudono con ✕.
+  var attesaMessaggio = null
   function messaggio(testo, tipo) {
     var m = $('msg')
+    clearTimeout(attesaMessaggio)
     m.hidden = !testo
-    m.textContent = testo || ''
+    $('msg-testo').textContent = testo || ''
     m.className = 'msg' + (tipo ? ' ' + tipo : '')
+    if (testo && tipo === 'ok') attesaMessaggio = setTimeout(function () { m.hidden = true }, 8000)
   }
 
   function bozzaLocale(scrivi) {
@@ -477,18 +558,28 @@
     return null
   }
 
+  // Salva la serata che si vede (dataAperta: anche se nel campo «Giorno» si sta già scegliendo un altro giorno).
   function salva(silenzioso) {
     var d = leggiForm()
-    var data = $('data').value
+    var data = dataAperta
     if (caricando || soloScarica) return Promise.resolve(false)
     if (!data || !primoCantante(d)) {
-      if (!silenzioso) messaggio('Scrivi almeno il giorno e il nome della prima voce per salvare.', 'attenzione')
+      if (!silenzioso) messaggio('Per salvare serve almeno il nome di un cantante.', 'attenzione')
       return Promise.resolve(false)
     }
     return chiamata('grafiche_salva', { chiave: chiave, la_data: data, i_dati: d, chi: $('chisei').value || null }).then(function (r) {
+      if (data !== dataAperta) return true
+      var nuova = !esisteNelDb
+      esisteNelDb = true
+      salvataAlle = new Date().toISOString()
       if (r && r.stato === 'bozza' && statoSerata === 'confermata') mostraConferma('bozza')
-      var ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
-      $('stato-serata').textContent = 'Salvato alle ' + ora + '.'
+      aggiornaBarra()
+      $('stato-serata').className = 'stato'
+      $('stato-serata').textContent = 'Salvata alle ' + ora(salvataAlle) + '.'
+      // l'elenco delle serate segue: una serata nuova compare, nomi e stato si aggiornano
+      var voce = salvate.filter(function (s) { return s.data === data })[0]
+      if (nuova || !voce) aggiornaElenco()
+      else if (voce.cantanti !== nomiCantanti(d) || voce.stato !== statoSerata) { voce.cantanti = nomiCantanti(d); voce.stato = statoSerata; disegnaSalvate() }
       if (!silenzioso) messaggio('Serata salvata.', 'ok')
       ultimoSalvato = JSON.stringify(d)
       return true
@@ -503,6 +594,12 @@
     attesaSalva = setTimeout(function () {
       if (JSON.stringify(leggiForm()) !== ultimoSalvato) salva(true)
     }, 4000)
+  }
+
+  // Prima di lasciare una serata (per aprirne o copiarne un'altra) si salva quello che non era ancora salvato.
+  function salvaInSospeso() {
+    clearTimeout(attesaSalva)
+    return JSON.stringify(leggiForm()) !== ultimoSalvato ? salva(true) : Promise.resolve(true)
   }
 
   function cambiato() {
@@ -542,7 +639,7 @@
     }, Promise.resolve()).then(function () {
       $('scarica').disabled = $('scarica-questa').disabled = false
       if (errori.length) messaggio('Non scaricate: ' + errori.join('; ') + '. Sul telefono le più grandi (il ledwall) possono non riuscire: aprile dal computer del teatro.', 'attenzione')
-      else messaggio('Pronte: tocca ogni pulsante qui sotto per salvare il file sul computer.', 'ok')
+      else messaggio('Pronte: nel riquadro «Scarica» tocca ogni pulsante «Salva» per tenere il file.', 'ok')
       salva(true)
     })
   }
@@ -596,7 +693,7 @@
       barra.hidden = true
       $('video-tutti').disabled = $('video-questo').disabled = false
       if (errori.length) messaggio('Video non riusciti: ' + errori.join('; ') + '.', 'attenzione')
-      else messaggio('Pronti: tocca ogni pulsante qui sotto per salvare il video sul computer.', 'ok')
+      else messaggio('Pronti: nel riquadro «Scarica» tocca ogni pulsante «Salva» per tenere il video.', 'ok')
       salva(true)
     })
   }
@@ -623,85 +720,195 @@
     voci.forEach(function (v) { if (v.tipo === 'brano') v.autore = T.autore(v.autore) })
     scriviVoci(voci)
     $('incolla-box').open = false
-    messaggio('Programma compilato: ' + brani + ' brani. Controlla l’elenco qui sotto e sposta quello che serve.', 'ok')
+    messaggio('Programma compilato: ' + brani + ' brani. Controlla l’elenco e sposta quello che serve.', 'ok')
     cambiato()
   }
 
-  // Riempie il menu «Vedi una serata già fatta» con le ultime serate salvate (grafiche_elenco: fino a 40, le più recenti prima).
-  function popolaStorico(lista) {
-    var sel = $('storico')
-    while (sel.options.length > 1) sel.remove(1)
-    lista.forEach(function (s) {
-      var o = document.createElement('option')
-      o.value = s.data
-      o.textContent = s.data.split('-').reverse().join('/') + (s.stato === 'confermata' ? ' — confermata' : ' — bozza')
-      sel.appendChild(o)
+  // ---------- serate già fatte: apri, oppure copia su un altro giorno ----------
+  // L'elenco (grafiche_elenco: le ultime 40, con i nomi dei cantanti) mostra le prime cinque e il resto a richiesta. Ogni
+  // serata ha «Apri» e «Copia su un altro giorno» (Osaid, 2/12/2026: la copia stava in un riquadro chiuso e non si trovava).
+  var salvate = []
+  var tutteLeSerate = false
+  var copiaDa = null
+  var VISIBILI = 5
+
+  function nomiCantanti(d) {
+    return ((d && d.cantanti) || []).map(function (c) { return String(c.nome || '').trim() }).filter(Boolean).join(', ')
+  }
+
+  function aggiornaElenco() {
+    return chiamata('grafiche_elenco', { chiave: chiave }).then(function (lista) { salvate = lista || []; disegnaSalvate() }).catch(function () {})
+  }
+
+  function disegnaSalvate() {
+    var ul = $('salvate')
+    ul.textContent = ''
+    var vis = tutteLeSerate ? salvate : salvate.slice(0, VISIBILI)
+    // la serata aperta resta sempre in vista, anche se è più vecchia delle prime cinque
+    if (!tutteLeSerate && !vis.some(function (s) { return s.data === dataAperta })) {
+      var aperta = salvate.filter(function (s) { return s.data === dataAperta })[0]
+      if (aperta) vis = vis.concat([aperta])
+    }
+    vis.forEach(function (s) { ul.appendChild(rigaSalvata(s)) })
+    $('salvate-vuoto').hidden = salvate.length > 0
+    var altre = $('salvate-altre')
+    altre.hidden = salvate.length <= VISIBILI
+    altre.textContent = tutteLeSerate ? 'Mostra solo le ultime' : 'Mostra tutte le serate (' + salvate.length + ')'
+  }
+
+  function rigaSalvata(s) {
+    var aperta = s.data === dataAperta
+    var li = el('li', 'salvata' + (aperta ? ' aperta' : ''))
+    var testa = el('div', 'salvata-testa')
+    testa.appendChild(el('span', 'salvata-giorno', giornoLungo(s.data)))
+    testa.appendChild(el('span', 'chip ' + (s.stato === 'confermata' ? 'ok' : 'attesa'), s.stato === 'confermata' ? '✓ Confermata' : 'Da confermare'))
+    li.appendChild(testa)
+    li.appendChild(el('div', 'salvata-chi', String(s.cantanti || '').trim() || 'Cantanti non ancora scritti'))
+    var az = el('div', 'salvata-azioni')
+    if (aperta) az.appendChild(el('span', 'qui', 'È quella aperta qui sotto'))
+    else az.appendChild(bottone('Apri', 'Apri la serata di ' + giornoLungo(s.data), function () { apri(s.data, true) }))
+    var copia = bottone('Copia su un altro giorno', 'Copia la serata di ' + giornoLungo(s.data) + ' su un altro giorno', function () {
+      copiaDa = copiaDa === s.data ? null : s.data
+      disegnaSalvate()
+    }, copiaDa === s.data ? '' : 'primario')
+    copia.setAttribute('aria-expanded', copiaDa === s.data ? 'true' : 'false')
+    az.appendChild(copia)
+    li.appendChild(az)
+    if (copiaDa === s.data) li.appendChild(formCopia(s))
+    return li
+  }
+
+  function formCopia(s) {
+    var f = el('div', 'copia-form')
+    var lab = el('label', null, 'Su quale giorno la copio?')
+    lab.htmlFor = 'copia-verso'
+    var inp = el('input')
+    inp.type = 'date'
+    inp.id = 'copia-verso'
+    inp.min = oggiIso()
+    // se si sta preparando un giorno nuovo, la copia va quasi sempre lì
+    if (dataAperta && dataAperta !== s.data && !esisteNelDb && dataAperta >= oggiIso()) inp.value = dataAperta
+    f.appendChild(lab)
+    f.appendChild(inp)
+    f.appendChild(el('p', 'nota', 'Passano cantanti, programma e colori. Poi la copia si apre qui sotto: controllala e confermala.'))
+    var az = el('div', 'azioni')
+    var vai = bottone('Copia la serata', 'Copia la serata di ' + giornoLungo(s.data) + ' sul giorno scelto', function () { copiaSerata(s.data, inp.value, vai) }, 'primario')
+    az.appendChild(vai)
+    az.appendChild(bottone('Annulla', 'Annulla la copia', function () { copiaDa = null; disegnaSalvate() }))
+    f.appendChild(az)
+    return f
+  }
+
+  // Copia cantanti, programma e colori della serata «da» sul giorno «a». Se lì c'è già una serata scritta si chiede
+  // prima, a chiare lettere (una serata confermata è stata sostituita per sbaglio la sera del 2/12/2026). Mai su un giorno
+  // passato. La copia parte da confermare, come ogni serata, e si apre da sola.
+  function copiaSerata(da, a, btn) {
+    if (caricando) return
+    if (!a) { messaggio('Scegli prima il giorno su cui copiare la serata.', 'attenzione'); return }
+    if (a < oggiIso()) { messaggio('Quel giorno è già passato: scegli oggi o un giorno che deve ancora venire.', 'attenzione'); return }
+    if (a === da) { messaggio('È lo stesso giorno della serata da copiare: scegline un altro.', 'attenzione'); return }
+    btn.disabled = true
+    var fonte
+    salvaInSospeso().then(function () {
+      if (da === dataAperta) return leggiForm()
+      return chiamata('grafiche_leggi', { chiave: chiave, la_data: da }).then(function (r) { return r ? r.dati : null })
+    }).then(function (d) {
+      if (!d || !primoCantante(d)) throw new Error('vuota')
+      fonte = d
+      return chiamata('grafiche_leggi', { chiave: chiave, la_data: a })
+    }).then(function (esistente) {
+      var scritta = esistente && (primoCantante(esistente.dati || {}) ||
+        ((esistente.dati && esistente.dati.voci) || []).some(function (v) { return v.tipo === 'brano' && String(v.titolo || '').trim() }))
+      if (scritta) {
+        var nomi = nomiCantanti(esistente.dati)
+        var testo = esistente.stato === 'confermata'
+          ? 'ATTENZIONE: ' + giornoLungo(a) + ' c’è già una serata CONFERMATA' + (nomi ? ' (' + nomi + ')' : '') + '.\n\nSe continui viene cancellata e al suo posto va la copia di ' + giornoLungo(da) + ', da confermare di nuovo.\n\nVuoi davvero sostituirla?'
+          : giornoLungo(a) + ' c’è già una serata, non ancora confermata' + (nomi ? ' (' + nomi + ')' : '') + '.\n\nSe continui, al suo posto va la copia di ' + giornoLungo(da) + '.\n\nVuoi sostituirla?'
+        if (!window.confirm(testo)) return false
+      }
+      var copia = JSON.parse(JSON.stringify(fonte))
+      copia.quando = a > oggiIso() ? 'Tomorrow' : 'Tonight'
+      return chiamata('grafiche_salva', { chiave: chiave, la_data: a, i_dati: copia, chi: $('chisei').value || null })
+        // anche i colori: se il giorno aveva già una serata, grafiche_salva lascerebbe i suoi
+        .then(function () { return chiamata('grafiche_colori', { chiave: chiave, la_data: a, i_colori: copia.colori || {} }) })
+        .then(function () { return true })
+    }).then(function (fatto) {
+      if (!fatto) return
+      copiaDa = null
+      $('data').value = a
+      return dataCambiata().then(function () {
+        locAggiornaCampo(); locPianifica()
+        aggiornaElenco()
+        $('h-serata').scrollIntoView({ behavior: 'smooth', block: 'start' })
+        messaggio('Fatto: la serata di ' + giornoLungo(da) + ' è copiata su ' + giornoLungo(a) + ', che ora vedi qui. Controllala e premi «Conferma» in fondo.', 'ok')
+      })
+    }).catch(function (e) {
+      messaggio(e && e.message === 'vuota' ? 'La serata da copiare non ha ancora i cantanti: scegline un’altra.'
+        : 'Non sono riuscito a copiare la serata. Controlla la connessione e riprova.', 'attenzione')
+    }).then(function () { btn.disabled = false })
+  }
+
+  function testoSalvata(r) {
+    var q = new Date(r.aggiornato_il)
+    return 'Salvata' + (r.autore ? ' da ' + String(r.autore).trim() : '') + ' il ' + q.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' alle ' + ora(q) + '.'
+  }
+
+  // Apre la serata di un giorno, dopo aver salvato quello che non era ancora salvato della serata che si lascia.
+  function apri(data, scorri) {
+    if (!data) return Promise.resolve()
+    return salvaInSospeso().then(function () {
+      $('data').value = data
+      return dataCambiata()
+    }).then(function () {
+      locAggiornaCampo(); locPianifica()
+      if (scorri) $('h-serata').scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
   }
 
   function dataCambiata() {
     var data = $('data').value
-    if (!data) return
+    if (!data) return Promise.resolve()
+    if (dataAperta && dataAperta !== data) partenzaDa = dataAperta
+    dataAperta = data
+    copiaDa = null
     caricando = true
-    chiamata('grafiche_leggi', { chiave: chiave, la_data: data }).then(function (r) {
+    aggiornaBarra()
+    return chiamata('grafiche_leggi', { chiave: chiave, la_data: data }).then(function (r) {
       caricando = false
-      if (!r) { if (soloScarica) { testoSoloScarica(null); aggiornaQuandoBox() } mostraConferma('bozza'); quandoDaData(); $('stato-serata').textContent = 'Serata nuova: i campi che vedi restano, cambia quello che serve.'; cambiato(); return }
-      scriviForm(r.dati)
-      ultimoSalvato = JSON.stringify(leggiForm())
-      mostraConferma(r.stato, r.confermata_il, r.confermata_da)
-      if (soloScarica) testoSoloScarica(r)
-      aggiornaQuandoBox()
-      var q = new Date(r.aggiornato_il)
-      $('stato-serata').textContent = 'Serata già salvata' + (r.autore ? ' da ' + r.autore : '') + ' (' +
-        q.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' ' + q.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ').'
+      var st = $('stato-serata')
+      if (!r) {
+        esisteNelDb = false
+        salvataAlle = null
+        if (soloScarica) { testoSoloScarica(null); aggiornaQuandoBox() }
+        mostraConferma('bozza')
+        quandoDaData()
+        // Giorno nuovo: restano cantanti e programma che si vedevano, ma non si salva niente finché non si cambia
+        // qualcosa (prima si salvava subito, e guardando un giorno nascevano serate mai volute).
+        ultimoSalvato = JSON.stringify(leggiForm())
+        st.className = 'stato nuova'
+        st.textContent = partenzaDa
+          ? 'Giorno nuovo. Per partire ho lasciato cantanti e programma del ' + giornoLeggibile(partenzaDa) + ': cambia quello che serve, oppure copia qui una serata dall’elenco qui sotto.'
+          : 'Giorno nuovo: scrivi cantanti e programma, oppure copia qui una serata dall’elenco qui sotto.'
+        bozzaLocale(true)
+      } else {
+        esisteNelDb = true
+        salvataAlle = r.aggiornato_il
+        scriviForm(r.dati)
+        ultimoSalvato = JSON.stringify(leggiForm())
+        mostraConferma(r.stato, r.confermata_il, r.confermata_da)
+        if (soloScarica) testoSoloScarica(r)
+        aggiornaQuandoBox()
+        st.className = 'stato'
+        st.textContent = testoSalvata(r)
+      }
+      aggiornaBarra()
+      disegnaSalvate()
       anteprima(0)
-    }).catch(function () { caricando = false })
-  }
-
-  // ---------- copia della serata su un altro giorno ----------
-  // Capita che una serata si ripeta uguale dopo qualche giorno (Osaid, 2/12/2026): cantanti, programma e colori della
-  // serata aperta si copiano sul giorno scelto. Se li c'e gia una serata si chiede prima di sostituirla. La copia parte
-  // in bozza (come ogni serata va confermata) e si apre da sola, cosi si controlla subito.
-  function giornoLeggibile(iso) { return iso.split('-').reverse().join('/') }
-
-  function duplica() {
-    var da = $('data').value
-    var a = $('duplica-data').value
-    if (caricando) return
-    if (!a) { messaggio('Scegli il giorno su cui copiare la serata.', 'attenzione'); return }
-    if (a === da) { messaggio('Scegli un giorno diverso da quello della serata aperta.', 'attenzione'); return }
-    var d = leggiForm()
-    if (!primoCantante(d) || !d.voci.some(function (v) { return v.tipo === 'brano' && String(v.titolo || '').trim() })) {
-      messaggio('Apri prima una serata completa (cantanti e programma) da copiare.', 'attenzione')
-      return
-    }
-    $('duplica').disabled = true
-    clearTimeout(attesaSalva)
-    // le modifiche non ancora salvate della serata aperta restano sue
-    var primaSalva = JSON.stringify(d) !== ultimoSalvato ? salva(true) : Promise.resolve(true)
-    primaSalva.then(function () {
-      return chiamata('grafiche_leggi', { chiave: chiave, la_data: a })
-    }).then(function (esistente) {
-      if (esistente && !window.confirm('Il ' + giornoLeggibile(a) + ' c’è già una serata' + (esistente.stato === 'confermata' ? ' confermata' : '') +
-        ' (' + primoCantante(esistente.dati || {}) + '). La sostituisco con questa copia?')) return false
-      var copia = JSON.parse(JSON.stringify(d))
-      copia.quando = a > oggiIso() ? 'Tomorrow' : 'Tonight'
-      return chiamata('grafiche_salva', { chiave: chiave, la_data: a, i_dati: copia, chi: $('chisei').value || null })
-        // anche i colori: se il giorno aveva gia una serata, grafiche_salva lascerebbe i suoi
-        .then(function () { return chiamata('grafiche_colori', { chiave: chiave, la_data: a, i_colori: copia.colori || {} }) })
-        .then(function () { return true })
-    }).then(function (fatto) {
-      if (!fatto) return
-      chiamata('grafiche_elenco', { chiave: chiave }).then(popolaStorico).catch(function () {})
-      $('storico').value = ''
-      $('data').value = a
-      $('duplica-data').value = ''
-      $('duplica-box').open = false
-      dataCambiata(); locAggiornaCampo(); locPianifica()
-      messaggio('Serata copiata sul ' + giornoLeggibile(a) + ': ora vedi la copia. Controllala e premi «Conferma» quando è pronta.', 'ok')
     }).catch(function () {
-      messaggio('Non sono riuscito a copiare la serata. Controlla la connessione e riprova.', 'attenzione')
-    }).then(function () { $('duplica').disabled = false })
+      caricando = false
+      aggiornaBarra()
+      messaggio('Non riesco ad aprire la serata. Controlla la connessione e riprova.', 'attenzione')
+    })
   }
 
   // ---------- locandine con foto ----------
@@ -1117,33 +1324,61 @@
     if (vistaSemplice) {
       $('solo-completo').hidden = true
       $('sezione-locandine').hidden = true
-      $('guida').open = true
     }
 
     chiamata('grafiche_elenco', { chiave: chiave }).then(function (lista) {
-      popolaStorico(lista)
+      salvate = lista || []
       var bozza = bozzaLocale(false)
       if (dataDaLink) {
         $('data').value = dataDaLink
         scriviForm({})
-        dataCambiata()
-      } else if (bozza && bozza.dati) {
-        $('data').value = bozza.data || oggiIso()
-        scriviForm(bozza.dati)
-        if (bozza.chi && !$('chisei').value) $('chisei').value = bozza.chi
-        $('stato-serata').textContent = 'Ho ripreso quello che stavi scrivendo.'
-      } else if (lista.length) {
-        // Punto di partenza: l'ultima serata salvata, con il giorno di oggi.
-        return chiamata('grafiche_leggi', { chiave: chiave, la_data: lista[0].data }).then(function (r) {
-          $('data').value = oggiIso()
-          scriviForm(r ? r.dati : {})
-          $('stato-serata').textContent = 'Parto dall’ultima serata salvata (' + lista[0].data.split('-').reverse().join('/') + '): cambia quello che serve.'
-        })
-      } else {
-        $('data').value = oggiIso()
-        scriviForm({})
-        quandoDaData()
+        return dataCambiata()
       }
+      if (bozza && bozza.dati) {
+        // Si riprende quello che si stava scrivendo; dal database si legge solo a che punto è la serata.
+        $('data').value = bozza.data || oggiIso()
+        dataAperta = $('data').value
+        return chiamata('grafiche_leggi', { chiave: chiave, la_data: dataAperta }).then(function (r) {
+          if (r) {
+            scriviForm(r.dati)
+            esisteNelDb = true
+            salvataAlle = r.aggiornato_il
+            mostraConferma(r.stato, r.confermata_il, r.confermata_da)
+          }
+          var salvata = r ? JSON.stringify(leggiForm()) : null
+          scriviForm(bozza.dati)
+          if (bozza.chi && !$('chisei').value) $('chisei').value = bozza.chi
+          var st = $('stato-serata')
+          if (!r) {
+            ultimoSalvato = JSON.stringify(leggiForm())
+            st.className = 'stato nuova'
+            st.textContent = 'Giorno nuovo, non ancora salvato: si salva appena cambi qualcosa. Oppure copia qui una serata dall’elenco qui sotto.'
+          } else if (JSON.stringify(leggiForm()) !== salvata) {
+            ultimoSalvato = salvata
+            st.className = 'stato'
+            st.textContent = 'Ho ripreso quello che stavi scrivendo: lo salvo tra un attimo.'
+            programmaSalvataggio()
+          } else {
+            ultimoSalvato = salvata
+            st.className = 'stato'
+            st.textContent = testoSalvata(r)
+          }
+          aggiornaBarra()
+          disegnaSalvate()
+        })
+      }
+      if (salvate.length) {
+        // Punto di partenza: oggi; se oggi non è ancora scritto, si parte da cantanti e programma dell'ultima serata salvata.
+        return chiamata('grafiche_leggi', { chiave: chiave, la_data: salvate[0].data }).then(function (r) {
+          scriviForm(r ? r.dati : {})
+          dataAperta = salvate[0].data
+          $('data').value = oggiIso()
+          return dataCambiata()
+        })
+      }
+      $('data').value = oggiIso()
+      scriviForm({})
+      return dataCambiata()
     }).then(function () {
       aggiornaTab()
       anteprima(0)
@@ -1153,26 +1388,24 @@
       errore(e && e.message === 'chiave' ? 'Il link non è valido o è stato cambiato. Chiedi a Osaid di rimandartelo.' : 'Non riesco a collegarmi. Controlla la connessione e riapri la pagina.')
     })
 
+    // Il giorno, le locandine, il testo da incollare, l'elenco delle serate e le note non sono la serata: non la salvano.
+    function fuori(e) {
+      var t = e.target
+      return t.id === 'data' || t.id === 'incolla' || String(t.id).indexOf('loc-') === 0 || !!(t.closest && t.closest('.fuori-modulo'))
+    }
+    function riassunto(e) { var v = e.target.closest && e.target.closest('.voce'); if (v) aggiornaRiassunto(v) }
     document.addEventListener('input', function (e) {
-      if (e.target.id === 'data' || e.target.id === 'storico' || e.target.id === 'incolla' || e.target.id === 'duplica-data' || String(e.target.id).indexOf('loc-') === 0) return
+      if (fuori(e)) return
       if (e.target.id === 'orario') { locAggiornaCampo(); locPianifica() }
       if (e.target.id === 'chisei') { try { localStorage.setItem('grafiche-chisei', e.target.value) } catch (x) {} }
       completaDalRepertorio(e)
+      riassunto(e)
       cambiato()
     })
-    document.addEventListener('change', function (e) { if (e.target.id === 'data' || e.target.id === 'storico' || e.target.id === 'incolla' || e.target.id === 'duplica-data' || String(e.target.id).indexOf('loc-') === 0) return; completaDalRepertorio(e); cambiato() })
-    $('data').addEventListener('change', function () { $('storico').value = ''; dataCambiata(); locAggiornaCampo(); locPianifica() })
-    $('storico').addEventListener('change', function () {
-      if (!$('storico').value) return
-      $('data').value = $('storico').value
-      dataCambiata(); locAggiornaCampo(); locPianifica()
-    })
-    $('nuova-serata').addEventListener('click', function () {
-      $('storico').value = ''
-      $('data').value = oggiIso()
-      dataCambiata(); locAggiornaCampo(); locPianifica()
-    })
-    $('duplica').addEventListener('click', duplica)
+    document.addEventListener('change', function (e) { if (fuori(e)) return; completaDalRepertorio(e); riassunto(e); cambiato() })
+    $('data').addEventListener('change', function () { apri($('data').value) })
+    $('salvate-altre').addEventListener('click', function () { tutteLeSerate = !tutteLeSerate; disegnaSalvate() })
+    $('msg-chiudi').addEventListener('click', function () { messaggio('') })
     $('nuovo-cantante').addEventListener('click', function () {
       var r = rigaCantante({ ruolo: null, nome: '' })
       aggiornaCantanti()
@@ -1186,7 +1419,6 @@
     $('scarica-questa').addEventListener('click', function () { scaricaLista([tabAttuale()]) })
     $('video-tutti').addEventListener('click', function () { scaricaVideoLista(TABS) })
     $('video-questo').addEventListener('click', function () { scaricaVideoLista([tabAttuale()]) })
-    $('salva').addEventListener('click', function () { salva(false) })
     $('conferma').addEventListener('click', conferma)
     $('quando-tonight').addEventListener('click', function () { cambiaQuando('Tonight') })
     $('quando-tomorrow').addEventListener('click', function () { cambiaQuando('Tomorrow') })

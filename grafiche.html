@@ -11,52 +11,128 @@
   <style>
     :root {
       --bg: #f6f2ea; --surface: #fff; --line: #e6decf; --ink: #1b1a17; --muted: #6c665b;
-      --accent: #7a1f2b; --accent-ink: #fff; --brass: #7a5c1e; --warn: #85590c; --warn-soft: #f7ecd6; --ok: #2c6541; --ok-soft: #e1f0e6;
+      --accent: #7a1f2b; --accent-ink: #fff; --accent-soft: #f6e6e6; --brass: #7a5c1e; --warn: #85590c; --warn-soft: #f7ecd6; --ok: #2c6541; --ok-soft: #e1f0e6;
       --campo: #fbf9f4;
     }
     @media (prefers-color-scheme: dark) {
       :root { --bg: #141115; --surface: #1f1b20; --line: #342e35; --ink: #f2ede4; --muted: #a79f93;
-        --accent: #e0707d; --accent-ink: #1b1114; --brass: #d8b774; --warn: #e4b863; --warn-soft: #3a2e18; --ok: #82c89b; --ok-soft: #1d3326;
+        --accent: #e0707d; --accent-ink: #1b1114; --accent-soft: #3a2328; --brass: #d8b774; --warn: #e4b863; --warn-soft: #3a2e18; --ok: #82c89b; --ok-soft: #1d3326;
         --campo: #272229; }
     }
     * { box-sizing: border-box; margin: 0; }
-    body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 22px 16px 80px; }
-    main { max-width: 720px; margin: 0 auto; }
+    [hidden] { display: none !important; }
+    body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 22px 16px 140px; }
+    main { max-width: 720px; margin: 0 auto; counter-reset: passo; }
     .sopra { font-size: 13px; color: var(--muted); }
     h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; font-size: 30px; margin: 4px 0 6px; }
-    .spiega { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-    h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--brass); font-weight: 700; margin-bottom: 12px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    .spiega { font-size: 15px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+
+    /* barra in alto: quale serata si sta guardando e a che punto è, sempre in vista */
+    .barra { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .barra-giorno { font-weight: 700; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .barra .chip { flex: none; }
+    .chip { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--campo); border: 1px solid var(--line); color: var(--muted); }
+    .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .chip.attesa { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; scroll-margin-top: 72px; }
+    h2 { font-size: 19px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+    .passo { counter-increment: passo; }
+    .passo > h2::before { content: counter(passo); flex: none; width: 28px; height: 28px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+    .solo-scarica .passo > h2::before { content: none; }
+    .aiuto { font-size: 14.5px; color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
+    h3.sotto { font-size: 15px; font-weight: 700; margin: 18px 0 4px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
     label small { font-weight: 400; color: var(--muted); }
     input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
       background: var(--campo); color: var(--ink); }
     textarea { resize: vertical; }
-    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+    input:focus, select:focus, textarea:focus, button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
     .riga { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     button { font: inherit; font-size: 15px; font-weight: 600; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line);
       background: var(--campo); color: var(--ink); cursor: pointer; }
     button[aria-pressed="true"] { border: 2px solid var(--accent); }
     button.primario { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
     button:disabled { opacity: .5; cursor: not-allowed; }
-    .fisso { font-size: 13px; color: var(--muted); padding: 2px 0 8px; line-height: 1.4; }
+    .stato { font-size: 14px; color: var(--muted); margin: 10px 0 0; line-height: 1.4; }
+    .stato.nuova { background: var(--warn-soft); color: var(--warn); padding: 9px 12px; border-radius: 10px; }
+    .azioni { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .azioni button { flex: 1 1 200px; }
+    .nota { font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+
+    /* serate già fatte: aprile o copiale */
+    .divisore { border: 0; border-top: 1px solid var(--line); margin: 18px 0 4px; }
+    .salvate { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .salvata { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--campo); }
+    .salvata.aperta { border: 2px solid var(--accent); background: var(--accent-soft); }
+    .salvata-testa { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .salvata-giorno { font-weight: 700; font-size: 15px; }
+    .salvata-chi { font-size: 14px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .salvata-azioni { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .salvata-azioni button { flex: 1 1 120px; padding: 10px 12px; font-size: 14.5px; }
+    .qui { font-size: 13px; font-weight: 700; color: var(--accent); align-self: center; flex: 1 1 120px; text-align: center; }
+    .copia-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+    .copia-form label { margin-top: 0; }
+    .copia-form .nota { margin-top: 6px; }
+
+    /* cantanti */
+    .cantante { border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px 12px; background: var(--campo); margin-top: 10px; }
+    .cantante-testa { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+    .cantante-testa strong { font-size: 14px; }
+    .cantante-campi { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+    .cantante-campi label { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .cantante input, .cantante select { background: var(--surface); }
+    .togli { padding: 6px 10px; font-size: 14px; font-weight: 600; border-radius: 10px; background: none; color: var(--muted); }
+
+    /* programma */
     #elenco { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .voce { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 12px; background: var(--campo); }
+    .voce { border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px 8px; background: var(--campo); }
     .voce.trascinata { opacity: .55; border-color: var(--accent); }
     .voce.solo-piano, .voce.intervallo { background: var(--surface); border-style: dashed; }
     .testa { display: flex; align-items: center; gap: 6px; }
     .testa .titolo-voce { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
     .testa button { padding: 6px 10px; font-size: 16px; min-width: 40px; min-height: 40px; line-height: 1; }
     .maniglia { cursor: grab; touch-action: none; }
+    .riassunto { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 4px 2px; border-radius: 10px; }
+    .r-titolo { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+    .r-sotto { display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .r-modifica { display: inline-block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+    .r-vuoto .r-titolo { color: var(--warn); }
+    .voce:not(.aperta) .campi { display: none; }
+    .voce.aperta .riassunto { display: none; }
+    .campi { padding: 0 4px 4px; }
+    .campi input, .campi textarea { background: var(--surface); }
+    .campi .fatto { margin-top: 10px; width: 100%; }
+    .intervallo-nota { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
     .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 560px) { .coppia { grid-template-columns: 1fr; } }
     .nuovi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .nuovi button { flex: 1 1 180px; }
-    .tab { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .scatola { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin-top: 10px; background: var(--campo); }
+    .scatola[open] { padding-bottom: 12px; }
+    details summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 9px 0; }
+
+    /* anteprima */
+    .tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
     .tab button { padding: 8px 12px; font-size: 14px; }
     .anteprima { width: 100%; background: #000; border-radius: 12px; display: block; }
     .anteprima-box { position: relative; min-height: 120px; }
     #loc-anteprima { touch-action: none; cursor: grab; }
+    .caricamento { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; pointer-events: none; }
+    .controllo { font-size: 14px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; line-height: 1.4; }
+    .controllo.ok { background: var(--ok-soft); color: var(--ok); }
+    .controllo.attenzione { background: var(--warn-soft); color: var(--warn); }
+    .msg { font-size: 14px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--campo); line-height: 1.4; }
+    .msg.ok { background: var(--ok-soft); color: var(--ok); }
+    .msg.attenzione { background: var(--warn-soft); color: var(--warn); }
+    /* l'avviso di ogni azione compare in basso, sopra la pagina, dovunque uno sia arrivato */
+    #msg { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 696px; margin: 0 auto; z-index: 30; padding: 12px 52px 12px 14px;
+      font-size: 15px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, .22); }
+    #msg.ok { background: var(--ok-soft); }
+    #msg.attenzione { background: var(--warn-soft); }
+    #msg-chiudi { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; padding: 0; font-size: 16px; background: none; border: 0; color: inherit; }
     .chip-righe { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .chip-righe button { padding: 7px 12px; font-size: 14px; }
     .raccolta { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 330px; overflow: auto; padding: 2px; }
@@ -64,26 +140,13 @@
     .raccolta button[aria-pressed="true"] { border-color: var(--accent); }
     .raccolta img { width: 100%; height: 100%; object-fit: cover; display: block; }
     input[type="range"] { padding: 6px 0; accent-color: var(--accent); }
-    .caricamento { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; pointer-events: none; }
-    .azioni { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    .azioni button { flex: 1 1 200px; }
-    .msg { font-size: 13.5px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--campo); line-height: 1.4; }
-    .msg.ok { background: var(--ok-soft); color: var(--ok); }
-    .msg.attenzione { background: var(--warn-soft); color: var(--warn); }
-    .controllo { font-size: 13.5px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; line-height: 1.4; }
-    .controllo.ok { background: var(--ok-soft); color: var(--ok); }
-    .controllo.attenzione { background: var(--warn-soft); color: var(--warn); }
-    .stato { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-    .nota { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
     .errore { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     .pronti { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .pronti a { text-decoration: none; text-align: center; display: block; padding: 12px 16px; border-radius: 12px; font-weight: 600; font-size: 15px; background: var(--accent); color: var(--accent-ink); overflow-wrap: anywhere; }
-    h3.sotto { font-size: 13px; font-weight: 700; margin: 16px 0 4px; color: var(--ink); }
     progress { width: 100%; height: 12px; margin-top: 10px; accent-color: var(--accent); }
-    details summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 6px 0; }
     .solo-scarica .modifica { display: none !important; }
-    .colori-box { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; background: var(--campo); }
-    .colori-box summary { padding: 4px 0; }
+    .colori-box { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin-top: 10px; background: var(--campo); }
+    .colori-box[open] { padding-bottom: 12px; }
     .tavolozza { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 8px 0 2px; }
     .tavolozza button { padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); background: none; }
     .tavolozza button[aria-pressed="true"] { border-color: var(--accent); }
@@ -92,9 +155,6 @@
     .su-misura { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 560px) { .su-misura { grid-template-columns: 1fr; } }
     .codice { display: flex; gap: 6px; align-items: center; }
-    .cantante-nome-riga { display: flex; gap: 6px; align-items: center; }
-    .cantante-nome-riga input { flex: 1; min-width: 0; }
-    .togli-cantante { flex: none; width: 44px; height: 44px; padding: 0; }
     .codice input[type="text"] { flex: 1; text-transform: lowercase; }
     .codice input[type="color"] { width: 46px; height: 44px; padding: 2px; flex: none; }
   </style>
@@ -103,65 +163,56 @@
   <main>
     <p class="sopra">Teatro Nazionale Firenze · Voci d'Italia</p>
     <h1>Grafiche della serata</h1>
-    <p class="spiega modifica">Scrivi artisti e programma: le grafiche per gli schermi esterni, il ledwall e gli schermi interni si preparano da sole,
-      sui template di Almagreal, con gli stessi font. Cambiano solo i nomi e i brani, e il testo si adatta da solo allo spazio.</p>
+    <p class="spiega modifica">Scrivi cantanti e programma: le grafiche per gli schermi si preparano da sole.
+      Segui i passi dall'alto in basso. Tutto si salva da solo.</p>
     <div id="contenuto" hidden>
-      <section class="card modifica" aria-labelledby="h-guida">
-        <details id="guida">
-          <summary id="h-guida">Come funziona questa pagina</summary>
-          <p class="fisso">Si scrive una volta sola e la pagina prepara da sola tutte le grafiche della serata: schermi esterni, ledwall e schermi interni.</p>
-          <p class="fisso"><strong>1. La serata</strong> — il giorno e l'orario di Voci d'Italia. «Titolo sulle grafiche» è quasi sempre «Stasera»: scegli «Domani» solo se la grafica va messa online il giorno prima. Questa pagina è sempre la stessa: con «Vedi una serata già fatta» riapri una data passata, con «+ Prepara la prossima serata» torni a scrivere quella nuova. Se una serata si ripete uguale (stessi cantanti e stesso programma), aprila e usa «Copia questa serata su un altro giorno».</p>
-          <p class="fisso"><strong>2. Artisti</strong> — per ogni cantante la voce (soprano, tenore, baritono…) e il nome, nell'ordine in cui vanno sulle grafiche. Di solito sono due: se sono di più, «+ Aggiungi un cantante» (fino a quattro); con ✕ se ne toglie uno. Poi il pianista (con «M°» davanti, es. «M° Mario Rossi»).</p>
-          <p class="fisso"><strong>3. Programma</strong> — un brano alla volta con «+ Aggiungi un brano» (titolo, opera, autore), oppure incolla tutto il testo da WhatsApp con «Incolla il programma» e si compila da solo. Si possono riordinare le schede trascinandole dal ☰ o con le frecce.</p>
-          <p class="fisso"><strong>4. Anteprima</strong> — nella sezione «Come vengono» si vede come verrà ogni grafica: usa le schede in alto per passare da una all'altra (esterni, ledwall, interni).</p>
-          <p class="fisso"><strong>5. Quando tutto è a posto</strong> — scrivi il tuo nome in fondo alla pagina e premi «Conferma: è tutto pronto»: il teatro riceve un avviso che le grafiche sono pronte.</p>
-          <p class="fisso">La pagina salva da sola una bozza anche nel telefono, quindi non si perde nulla se la chiudi per sbaglio.</p>
-        </details>
-      </section>
-      <section class="card modifica" aria-labelledby="h-serata">
+      <div class="barra" id="barra">
+        <span class="barra-giorno" id="barra-giorno">…</span>
+        <span class="chip" id="barra-stato" role="status"></span>
+      </div>
+
+      <section class="card passo modifica" aria-labelledby="h-serata">
         <h2 id="h-serata">La serata</h2>
+        <p class="aiuto">Scegli il giorno. Se quel giorno è già stato scritto si apre; se è nuovo, cambia quello che serve.</p>
         <div class="riga">
           <div><label for="data">Giorno</label><input id="data" type="date" /></div>
-          <div><label for="orario">Orario <small>(es. 20.30)</small></label><input id="orario" inputmode="decimal" autocomplete="off" /></div>
+          <div><label for="orario">Orario</label><input id="orario" inputmode="decimal" autocomplete="off" placeholder="20.30" /></div>
         </div>
-        <label for="quando">Titolo sulle grafiche</label>
+        <label for="quando">Sulle grafiche c'è scritto</label>
         <select id="quando">
-          <option value="Tonight">Stasera — «Tonight»</option>
-          <option value="Tomorrow">Domani — «Tomorrow» (grafica messa il giorno prima)</option>
+          <option value="Tonight">TONIGHT — la sera stessa</option>
+          <option value="Tomorrow">TOMORROW — il giorno prima</option>
         </select>
         <p class="stato" id="stato-serata"></p>
-        <label for="storico">Vedi una serata già fatta</label>
-        <select id="storico"><option value="">— scegli una data —</option></select>
-        <div class="azioni"><button type="button" id="nuova-serata">+ Prepara la prossima serata</button></div>
-        <details id="duplica-box" class="colori-box">
-          <summary>Copia questa serata su un altro giorno</summary>
-          <p class="fisso">Stessi cantanti, stesso programma e stessi colori, su un giorno nuovo. Prima apri la serata da copiare
-            (con «Vedi una serata già fatta»), poi scegli il giorno e premi «Copia la serata». La copia si apre da sola:
-            controllala e confermala come le altre.</p>
-          <label for="duplica-data">Copia sul giorno</label>
-          <input id="duplica-data" type="date" />
-          <div class="azioni"><button type="button" class="primario" id="duplica">Copia la serata</button></div>
-        </details>
+
+        <hr class="divisore" />
+        <h3 class="sotto" id="h-salvate">Serate già fatte</h3>
+        <p class="aiuto">Una serata si ripete uguale? Tocca <strong>«Copia su un altro giorno»</strong> e scegli il giorno:
+          cantanti, programma e colori passano lì. Con «Apri» la rivedi o la correggi.</p>
+        <ul class="salvate fuori-modulo" id="salvate" aria-labelledby="h-salvate"></ul>
+        <p class="nota" id="salvate-vuoto" hidden>Ancora nessuna serata salvata.</p>
+        <div class="azioni"><button type="button" id="salvate-altre" hidden>Mostra tutte le serate</button></div>
       </section>
 
-      <section class="card modifica" aria-labelledby="h-artisti">
-        <h2 id="h-artisti">Artisti</h2>
+      <section class="card passo modifica" aria-labelledby="h-artisti">
+        <h2 id="h-artisti">Cantanti e pianista</h2>
+        <p class="aiuto">Nell'ordine in cui vanno sulle grafiche. Di solito sono due, si arriva fino a quattro.</p>
         <div id="cantanti"></div>
         <div class="azioni"><button type="button" id="nuovo-cantante">+ Aggiungi un cantante</button></div>
-        <label for="pianista">Pianoforte <small>(con M° davanti al nome)</small></label><input id="pianista" autocomplete="off" placeholder="M° nome e cognome" />
+        <label for="pianista">Pianoforte</label><input id="pianista" autocomplete="off" placeholder="M° nome e cognome" />
       </section>
 
-      <section class="card modifica" aria-labelledby="h-programma">
+      <section class="card passo modifica" aria-labelledby="h-programma">
         <h2 id="h-programma">Programma</h2>
-        <details id="incolla-box">
-          <summary>Incolla il programma (da WhatsApp)</summary>
+        <p class="aiuto">Tocca un brano per correggerlo. ▲ ▼ lo spostano (oppure trascinalo da ☰), ✕ lo toglie.
+          Se il programma è arrivato su WhatsApp, incollalo qui sotto e si compila da solo.</p>
+        <details id="incolla-box" class="scatola fuori-modulo">
+          <summary>Incolla il programma arrivato su WhatsApp</summary>
           <label for="incolla">Incolla qui il testo</label>
           <textarea id="incolla" rows="6" placeholder="Titolo del brano&#10;from nome dell'opera&#10;by nome e cognome dell'autore&#10;&#10;Titolo del brano successivo&#10;…"></textarea>
-          <p class="nota">I titoli e le opere restano come sono scritti; i nomi degli autori si abbreviano da soli (nome e cognome → iniziale e cognome).</p>
-          <div class="azioni"><button type="button" id="compila">Compila il programma da questo testo</button></div>
+          <p class="nota">Il programma che c'è adesso viene sostituito. Gli autori si abbreviano da soli (G. Verdi).</p>
+          <div class="azioni"><button type="button" class="primario" id="compila">Compila il programma</button></div>
         </details>
-        <p class="fisso">Ordina il programma come vuoi: trascina una scheda con ☰, oppure usa le frecce. I pezzi solo per pianoforte si spostano come i brani. Negli schermi esterni i brani prima dell'intervallo
-          vanno a sinistra e dopo a destra; il ledwall (tre colonne) e gli schermi interni (quattro) distribuiscono il programma da soli. Quanti brani metti, il testo si ridimensiona da solo (stessi font) finché sta tutto nella grafica.</p>
         <div id="elenco" aria-label="Programma, in ordine"></div>
         <div class="nuovi">
           <button type="button" id="nuovo-brano">+ Aggiungi un brano</button>
@@ -169,86 +220,74 @@
         </div>
       </section>
 
-      <section class="card modifica" id="conferma-box" aria-labelledby="h-conferma">
-        <h2 id="h-conferma">Quando è tutto a posto</h2>
-        <p class="fisso" id="conferma-testo">Controlla le anteprime qui sotto, poi premi «Conferma»: il teatro riceve un avviso e trova le grafiche pronte da scaricare.</p>
-        <div class="azioni"><button type="button" class="primario" id="conferma">Conferma: è tutto pronto</button></div>
-        <div id="conferma-stato" class="controllo" role="status" hidden></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-anteprima">
-        <h2 id="h-anteprima">Come vengono</h2>
+      <section class="card passo" aria-labelledby="h-anteprima">
+        <h2 id="h-anteprima">Controlla le grafiche</h2>
+        <p class="aiuto modifica">Tocca i nomi qui sotto per vedere ogni grafica. Se un testo non entra, compare un avviso giallo.</p>
         <div id="solo-scarica-testo" class="controllo ok" role="status" hidden></div>
         <div id="quando-box" hidden>
-          <label id="quando-eti">Titolo sulle grafiche</label>
+          <label id="quando-eti">Sulle grafiche c'è scritto</label>
           <div class="tab" role="group" aria-labelledby="quando-eti">
             <button type="button" id="quando-tonight" data-q="Tonight">TONIGHT · stasera</button>
             <button type="button" id="quando-tomorrow" data-q="Tomorrow">TOMORROW · domani</button>
           </div>
           <div id="quando-stato" class="controllo" role="status" hidden></div>
         </div>
-        <details id="colori-box" class="colori-box">
-          <summary>Colori di Voci d'Italia (tutte le grafiche insieme)</summary>
-          <p class="fisso">Un colore solo per tutte le grafiche di Voci d'Italia della serata: esterni, ledwall, ringraziamento, interni e locandina.
-            Sceglilo qui e cambiano tutte insieme. Resta salvato con la serata, quindi lo vede anche chi apre la pagina da un altro telefono.
-            «Giallo Almagreal» è il colore originale della locandina.</p>
-          <div class="pannello-colori"></div>
-        </details>
         <div class="tab" id="tab" role="group" aria-label="Quale grafica vedere"></div>
         <div class="anteprima-box"><canvas id="anteprima" class="anteprima" aria-label="Anteprima della grafica"></canvas><div class="caricamento" id="caricamento"></div></div>
         <div id="controllo" class="controllo" role="status"></div>
-        <div class="modifica">
-          <label for="chisei">Il tuo nome <small>(così si sa chi ha scritto)</small></label>
-          <input id="chisei" autocomplete="off" />
-          <div class="azioni"><button type="button" id="salva">Salva la serata</button></div>
-        </div>
-        <div id="msg" class="msg" role="status" hidden></div>
-        <div id="solo-completo">
-          <h3 class="sotto">Immagini (PNG)</h3>
-          <div class="azioni">
-            <button type="button" id="scarica-questa">Scarica solo questa</button>
-            <button type="button" class="primario" id="scarica">Scarica tutte le immagini</button>
-          </div>
-          <p class="nota">Il tappo del ledwall è solo un'immagine PNG, grande esattamente come il ledwall (4224 × 4320), con i nomi degli artisti e il programma insieme; «Ledwall · ringraziamento» è la grafica di fine serata con i QR, sempre uguale. Per mandarlo ai tecnici: scarica
-            «Ledwall» e caricalo su <a href="https://wetransfer.com" target="_blank" rel="noopener noreferrer">WeTransfer</a> (si apre in un'altra pagina).</p>
-          <h3 class="sotto">Video per gli schermi esterni (MP4)</h3>
-          <p class="nota">Durano 15 secondi. Nei primi 7 lo sfondo si assesta piano, le note musicali entrano una a una e i testi arrivano nell'ordine in cui si leggono;
-            poi l'immagine resta ferma. Si preparano qui, nel browser: dal computer, con Chrome o Edge; serve circa un minuto per video. Tieni aperta la pagina.</p>
-          <div class="azioni">
-            <button type="button" id="video-questo">Video di questa grafica</button>
-            <button type="button" class="primario" id="video-tutti">Tutti i video</button>
-          </div>
-          <progress id="avanzamento" max="1" value="0" hidden aria-label="Avanzamento del video"></progress>
-          <div id="pronti" class="pronti" aria-live="polite"></div>
-        </div>
+        <details id="colori-box" class="colori-box">
+          <summary>Cambia i colori (facoltativo)</summary>
+          <p class="aiuto">Un colore solo per tutte le grafiche di Voci d'Italia della serata, locandina compresa: cambiano tutte insieme.
+            «Giallo Almagreal» è il colore originale.</p>
+          <div class="pannello-colori"></div>
+        </details>
       </section>
 
-      <section class="card modifica" aria-labelledby="h-nota-pagina">
-        <h2 id="h-nota-pagina">Una nota per Osaid</h2>
-        <p class="fisso">Vuoi chiedere una modifica a questa pagina o segnalare qualcosa? Scrivila qui: arriva direttamente a Osaid.</p>
-        <label for="nota-pagina">La tua nota</label>
-        <textarea id="nota-pagina" rows="3" placeholder="Es. il menu dei ruoli non ha..., servirebbe anche..., c'è un errore in..."></textarea>
-        <div class="azioni"><button type="button" class="primario" id="nota-invia">Invia la nota</button></div>
-        <div id="nota-msg" class="msg" role="status" hidden></div>
+      <section class="card passo modifica" id="conferma-box" aria-labelledby="h-conferma">
+        <h2 id="h-conferma">Conferma</h2>
+        <p class="aiuto" id="conferma-testo">Quando le grafiche sono a posto: scrivi il tuo nome e premi «Conferma». Il teatro riceve un avviso e le trova pronte.</p>
+        <label for="chisei">Il tuo nome</label>
+        <input id="chisei" autocomplete="name" />
+        <div class="azioni"><button type="button" class="primario" id="conferma">Conferma: è tutto pronto</button></div>
+        <div id="conferma-stato" class="controllo" role="status" hidden></div>
       </section>
 
-      <section class="card" id="sezione-locandine" aria-labelledby="h-locandine">
+      <section class="card passo" id="solo-completo" aria-labelledby="h-scarica">
+        <h2 id="h-scarica">Scarica</h2>
+        <h3 class="sotto">Immagini (PNG)</h3>
+        <div class="azioni">
+          <button type="button" id="scarica-questa">Scarica quella che vedi</button>
+          <button type="button" class="primario" id="scarica">Scarica tutte le immagini</button>
+        </div>
+        <p class="nota">Il ledwall è un'immagine grande quanto il ledwall (4224 × 4320): per mandarla ai tecnici scarica «Ledwall» e caricala su
+          <a href="https://wetransfer.com" target="_blank" rel="noopener noreferrer">WeTransfer</a> (si apre in un'altra pagina).
+          «Ledwall · ringraziamento» è la grafica di fine serata con i QR, sempre uguale.</p>
+        <h3 class="sotto">Video per gli schermi esterni (MP4)</h3>
+        <p class="nota">Durano 15 secondi: i testi entrano piano, poi l'immagine resta ferma. Solo dal computer, con Chrome o Edge: circa un minuto per video, tieni aperta la pagina.</p>
+        <div class="azioni">
+          <button type="button" id="video-questo">Video di quella che vedi</button>
+          <button type="button" class="primario" id="video-tutti">Tutti i video</button>
+        </div>
+        <progress id="avanzamento" max="1" value="0" hidden aria-label="Avanzamento del video"></progress>
+        <div id="pronti" class="pronti" aria-live="polite"></div>
+      </section>
+
+      <section class="card fuori-modulo" id="sezione-locandine" aria-labelledby="h-locandine">
         <h2 id="h-locandine">Locandine per gli schermi interni</h2>
-        <p class="fisso">I template orizzontali di Almagreal per i monitor dentro il teatro hanno un riquadro per una foto, a destra (gli schermi esterni, verticali,
-          e il ledwall non hanno foto). Scegli la locandina, controlla la data e scegli una foto dalla raccolta.</p>
+        <p class="aiuto">Scegli la locandina, controlla la data e tocca una foto della raccolta. Nell'anteprima la foto si sposta trascinandola.</p>
         <div class="tab" id="tab-loc" role="group" aria-label="Quale locandina"></div>
-        <label for="loc-testo">Data e ora scritte sulla locandina <small>(in inglese, come nel template: «November 6th - 8:30pm»)</small></label>
+        <label for="loc-testo">Data e ora sulla locandina <small>(in inglese, es. «November 6th - 8:30pm»)</small></label>
         <input id="loc-testo" autocomplete="off" />
         <div class="azioni"><button type="button" id="loc-ricalcola">Riscrivi dal giorno e dall'orario della serata</button></div>
         <label id="loc-raccolta-titolo">Foto <small>(tocca per sceglierla)</small></label>
         <div class="chip-righe" id="loc-filtri" role="group" aria-label="Quali foto vedere"></div>
         <div class="raccolta" id="loc-raccolta" role="group" aria-labelledby="loc-raccolta-titolo"></div>
-        <label for="loc-zoom">Ingrandimento <small>(trascina la foto nell'anteprima per spostarla)</small></label>
+        <label for="loc-zoom">Ingrandimento</label>
         <input id="loc-zoom" type="range" min="1" max="3" step="0.01" value="1" />
         <details id="loc-colori-box" class="colori-box">
-          <summary>Colori della locandina</summary>
-          <p class="fisso">La locandina di Voci d'Italia ha lo stesso colore delle altre grafiche di Voci d'Italia: cambiandolo qui cambiano anche loro.
-            Quella di Behind the Curtain ha il suo. Il colore resta salvato con la serata.</p>
+          <summary>Cambia i colori (facoltativo)</summary>
+          <p class="aiuto">La locandina di Voci d'Italia ha lo stesso colore delle altre grafiche di Voci d'Italia: cambiandolo qui cambiano anche loro.
+            Quella di Behind the Curtain ha il suo.</p>
           <div class="pannello-colori"></div>
         </details>
         <div class="anteprima-box"><canvas id="loc-anteprima" class="anteprima" aria-label="Anteprima della locandina"></canvas></div>
@@ -256,10 +295,20 @@
         <div id="loc-msg" class="msg" role="status" hidden></div>
         <div id="loc-pronti" class="pronti" aria-live="polite"></div>
       </section>
+
+      <section class="card modifica fuori-modulo" aria-labelledby="h-nota-pagina">
+        <h2 id="h-nota-pagina">Qualcosa non va?</h2>
+        <p class="aiuto">Una modifica da chiedere a questa pagina o un problema da segnalare: scrivilo qui e arriva a Osaid.</p>
+        <label for="nota-pagina">Il tuo messaggio</label>
+        <textarea id="nota-pagina" rows="3" placeholder="Es. manca la voce..., servirebbe anche..., c'è un errore in..."></textarea>
+        <div class="azioni"><button type="button" id="nota-invia">Invia a Osaid</button></div>
+        <div id="nota-msg" class="msg" role="status" hidden></div>
+      </section>
     </div>
     <div id="errore" class="errore" hidden></div>
-    <p class="nota">Cosa viene salvato: solo il giorno, l'orario, i nomi degli artisti, il programma e (se lo scrivi) il tuo nome, nel database del Teatro Nazionale Firenze.
-      La pagina non usa cookie né servizi esterni; la bozza che stai scrivendo resta anche nel tuo telefono, per non perderla. Le foto delle locandine vengono dalla raccolta del teatro. Font: Noto Serif e Roboto (licenza SIL OFL).</p>
+    <div id="msg" class="msg" role="status" hidden><span id="msg-testo"></span><button type="button" id="msg-chiudi" aria-label="Chiudi l'avviso">✕</button></div>
+    <p class="nota">Cosa viene salvato: solo il giorno, l'orario, i nomi degli artisti, il programma, i colori e (se lo scrivi) il tuo nome, nel database del Teatro Nazionale Firenze.
+      La pagina non usa cookie né servizi esterni; quello che stai scrivendo resta anche nel tuo telefono, per non perderlo. Le foto delle locandine vengono dalla raccolta del teatro. Font: Noto Serif e Roboto (licenza SIL OFL).</p>
   </main>
   <script src="/grafiche/render.js"></script>
   <script src="/grafiche/colori.js"></script>
