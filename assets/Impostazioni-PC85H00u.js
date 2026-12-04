@@ -1,4 +1,4 @@
-import{$ as e,P as t,S as n,_ as r,b as i,g as a,it as o,n as s,ot as c,y as l}from"./ui-C5niLkZj.js";import{At as u,Ft as d,Jt as f,Mn as p,Ot as m,R as h,Xt as g,en as _,k as v,kt as y,n as b,ut as x,y as S}from"./store-Cbvc0bTR.js";import{u as C}from"./rotta-BSgS0svN.js";import{B as w,R as T,V as E,_ as D,a as O,dt as k,p as ee,v as te,y as ne,z as A}from"./app-eF7oKLPu.js";var j={name:`log-out`,size:24,node:[[`path`,{d:`m16 17 5-5-5-5`,key:`1bji2h`}],[`path`,{d:`M21 12H9`,key:`dn1m92`}],[`path`,{d:`M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4`,key:`1uf3rs`}]]};j.node;var M=o(j),N={name:`shield-check`,size:24,node:[[`path`,{d:`M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z`,key:`oel41y`}],[`path`,{d:`m9 12 2 2 4-4`,key:`dzmm74`}]]};N.node;var P=o(N),F={name:`smartphone`,size:24,node:[[`rect`,{width:`14`,height:`20`,x:`5`,y:`2`,rx:`2`,ry:`2`,key:`1yt0o3`}],[`path`,{d:`M12 18h.01`,key:`mhygvu`}]]};F.node;var I=o(F),L={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};L.node;var R=o(L),z=c(),re=`/**
+import{$ as e,P as t,S as n,_ as r,b as i,g as a,it as o,n as s,ot as c,y as l}from"./ui-C5niLkZj.js";import{At as u,Ft as d,Jt as f,Mn as p,Ot as m,R as h,Xt as g,en as _,k as v,kt as y,n as b,ut as x,y as S}from"./store-Cbvc0bTR.js";import{u as C}from"./rotta-BSgS0svN.js";import{B as w,R as T,V as E,_ as D,a as O,dt as k,p as ee,v as te,y as ne,z as A}from"./app-B37Rt84r.js";var j={name:`log-out`,size:24,node:[[`path`,{d:`m16 17 5-5-5-5`,key:`1bji2h`}],[`path`,{d:`M21 12H9`,key:`dn1m92`}],[`path`,{d:`M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4`,key:`1uf3rs`}]]};j.node;var M=o(j),N={name:`shield-check`,size:24,node:[[`path`,{d:`M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z`,key:`oel41y`}],[`path`,{d:`m9 12 2 2 4-4`,key:`dzmm74`}]]};N.node;var P=o(N),F={name:`smartphone`,size:24,node:[[`rect`,{width:`14`,height:`20`,x:`5`,y:`2`,rx:`2`,ry:`2`,key:`1yt0o3`}],[`path`,{d:`M12 18h.01`,key:`mhygvu`}]]};F.node;var I=o(F),L={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};L.node;var R=o(L),z=c(),re=`/**
  * Postino del CRM — Teatro Nazionale Firenze
  *
  * Vive nel Gmail teatronazionalefirenze@gmail.com (quello che importa info@ via POP3). Fa questi lavori, tutti senza
@@ -82,7 +82,7 @@ const GIORNI_DA_TENERE = 30;
 // la bozza nasce dal Gmail come prima.
 const MITTENTE = 'info@teatronazionalefirenze.it';
 // Cambia a ogni modifica del Postino: l'app la confronta con la sua copia e, se questa è vecchia, chiede di rincollarlo.
-const VERSIONE = '2026-12-03';
+const VERSIONE = '2026-12-04';
 const NOME_MITTENTE = 'Osaid El Debuch – Teatro Nazionale Firenze';
 
 /** Da eseguire UNA volta (anche di nuovo, dopo un aggiornamento del codice): rimette a posto i controlli
@@ -822,18 +822,25 @@ function ponteCercaPosta(c) {
   return {
     fili: fili.map(function (f, i) {
       const ms = messaggi[i];
-      const ultimo = ms[ms.length - 1];
+      // Le bozze non sono email partite: si contano a parte. Il 4/12 una bozza mai inviata a Hilitravel è stata
+      // letta come «email del 3/12» e l'assistente ha scritto la risposta come se ne esistesse già una.
+      const veri = ms.filter(function (m) { return !m.isDraft(); });
+      const base = veri.length ? veri : ms;
+      const ultimo = base[base.length - 1];
       const persone = {};
-      ms.forEach(function (m) { persone[m.getFrom()] = true; });
-      return {
+      veri.forEach(function (m) { persone[m.getFrom()] = true; });
+      const voce = {
         filo: f.getId(),
         oggetto: f.getFirstMessageSubject(),
-        messaggi: ms.length,
-        ultimo_il: f.getLastMessageDate().toISOString(),
+        messaggi: veri.length,
+        ultimo_il: ultimo.getDate().toISOString(),
         persone: Object.keys(persone).slice(0, 8),
         ultimo_messaggio: ultimo.getId(),
         ultimo_estratto: pulisciTesto(ultimo.getPlainBody()).slice(0, 400),
       };
+      if (ms.length > veri.length) voce.bozze_non_inviate = ms.length - veri.length;
+      if (!veri.length) voce.attenzione = 'SOLO BOZZE: in questa conversazione non è partita nessuna email';
+      return voce;
     }),
   };
 }
@@ -863,10 +870,13 @@ function ponteLeggiPosta(c) {
     const allegati = m.getAttachments({ includeInlineImages: false }).map(function (a, j) {
       return { indice: j, nome: a.getName(), tipo: a.getContentType(), kb: Math.round(a.getSize() / 1024) };
     });
-    letti.unshift({
+    const voce = {
       messaggio: m.getId(), da: m.getFrom(), a: m.getTo(), cc: m.getCc(), data: m.getDate().toISOString(),
       oggetto: m.getSubject(), testo: corpo, allegati: allegati,
-    });
+    };
+    // una bozza ha la data dell'ultimo salvataggio, non di un invio: va detto chiaro (vedi ponteCercaPosta)
+    if (m.isDraft()) voce.bozza = 'BOZZA NON INVIATA: nessuno l\\'ha ricevuta';
+    letti.unshift(voce);
   }
   return { filo: filo.getId(), oggetto: filo.getFirstMessageSubject(), messaggi: letti, piu_vecchi_non_letti: tralasciati };
 }
