@@ -2,37 +2,9 @@
 // Per aggiungerne: mettere il file in questa cartella (lato lungo circa 2600 px) e la miniatura (420 px) in mini/, con lo stesso nome, e una riga qui sotto.
 window.GRAFICHE_FOTO = [
  {
-  "id": "voci-01",
-  "cat": "voci",
-  "nome": "Soprano e tenore, vista dall’alto",
-  "w": 2600,
-  "h": 1733
- },
- {
   "id": "voci-02",
   "cat": "voci",
   "nome": "Il tenore a lato del palco",
-  "w": 2600,
-  "h": 1733
- },
- {
-  "id": "voci-03",
-  "cat": "voci",
-  "nome": "Soprano e tenore sul palco",
-  "w": 2600,
-  "h": 1733
- },
- {
-  "id": "voci-04",
-  "cat": "voci",
-  "nome": "Soprano, tenore e pianista",
-  "w": 2600,
-  "h": 1733
- },
- {
-  "id": "voci-05",
-  "cat": "voci",
-  "nome": "Il palco con la vista di Napoli",
   "w": 2600,
   "h": 1733
  },
