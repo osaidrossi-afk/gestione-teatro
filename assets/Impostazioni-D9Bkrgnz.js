@@ -1,4 +1,4 @@
-import{C as e,Cn as t,G as n,Gn as r,In as i,Ir as a,Pr as o,Rn as s,S as c,Si as l,Yr as u,Yt as d,_n as f,at as p,gi as m,gn as h,kr as g,n as _,v,vn as y,vt as b,wi as x}from"./ui-BAIxNIdk.js";import{b as S,c as C,n as w}from"./store-Ba7Kaojq.js";import{B as T,C as E,H as D,K as O,T as k,V as A,a as ee,it as j,w as M,y as N,yt as P}from"./app-DYEFegff.js";var F={name:`smartphone`,size:24,node:[[`rect`,{width:`14`,height:`20`,x:`5`,y:`2`,rx:`2`,ry:`2`,key:`1yt0o3`}],[`path`,{d:`M12 18h.01`,key:`mhygvu`}]]};F.node;var I=l(F),L={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};L.node;var R=l(L),z=x(),B=`/**
+import{C as e,Cn as t,G as n,Gn as r,In as i,Ir as a,Pr as o,Rn as s,S as c,Si as l,Yr as u,Yt as d,_n as f,at as p,gi as m,gn as h,kr as g,n as _,v,vn as y,vt as b,wi as x}from"./ui-BAIxNIdk.js";import{b as S,c as C,n as w}from"./store-Ba7Kaojq.js";import{B as T,C as E,H as D,K as O,T as k,V as A,a as ee,it as j,w as M,y as N,yt as P}from"./app-BONnS1fD.js";var F={name:`smartphone`,size:24,node:[[`rect`,{width:`14`,height:`20`,x:`5`,y:`2`,rx:`2`,ry:`2`,key:`1yt0o3`}],[`path`,{d:`M12 18h.01`,key:`mhygvu`}]]};F.node;var I=l(F),L={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};L.node;var R=l(L),z=x(),B=`/**
  * Postino del CRM — Teatro Nazionale Firenze
  *
  * Vive nel Gmail teatronazionalefirenze@gmail.com (quello che importa info@ via POP3). Fa questi lavori, tutti senza
@@ -55,8 +55,13 @@ import{C as e,Cn as t,G as n,Gn as r,In as i,Ir as a,Pr as o,Rn as s,S as c,Si a
  *     server quando apri una volta il link dell'app web: nessuno la copia. Legge solo su richiesta (il server ha un tetto
  *     al giorno): non consuma la quota di Gmail dei controlli automatici.
  *
- * Questo script NON invia email e NON cancella posta: legge, crea bozze, cancella solo le bozze che il CRM ha tolto e
- * archivia la sola posta di sistema. Su Drive scrive nella cartella di backup e, per il collegamento, crea documenti
+ * 13. Ogni 5 minuti allinea il Gmail con la casella Aruba di info@, quella che vedono gli Outlook del teatro e di Palazzo
+ *     Borghese (il collegamento con la casella lo fa il server, funzione «allinea-posta»): letta e non letta valgono da tutte
+ *     e due le parti, le risposte partite da qui compaiono nella Posta inviata di Outlook, quelle partite da Outlook
+ *     arrivano nel CRM e qui prendono l'etichetta «Risposto da Outlook».
+ *
+ * Questo script invia solo le email per cui nel gestionale è stato premuto «Invia» e NON cancella posta: legge, crea bozze,
+ * segna letto e non letto, cancella solo le bozze che il CRM ha tolto e archivia la sola posta di sistema. Su Drive scrive nella cartella di backup e, per il collegamento, crea documenti
  * Google nella cartella «Teatro Nazionale Firenze» e modifica solo documenti e fogli Google di proprietà del teatro
  * (Drive ne tiene la cronologia delle versioni). Non modifica né cancella i file Word e PDF.
  *
@@ -75,6 +80,7 @@ import{C as e,Cn as t,G as n,Gn as r,In as i,Ir as a,Pr as o,Rn as s,S as c,Si a
 const INDIRIZZO_CRM = 'https://fcarfyibyhmgpvxdwxvl.supabase.co/functions/v1/agente-ricerca';
 const INDIRIZZO_NOTIFICA = 'https://fcarfyibyhmgpvxdwxvl.supabase.co/functions/v1/notifica';
 const INDIRIZZO_RICHIESTE = 'https://fcarfyibyhmgpvxdwxvl.supabase.co/functions/v1/richieste';
+const INDIRIZZO_ALLINEA = 'https://fcarfyibyhmgpvxdwxvl.supabase.co/functions/v1/allinea-posta';
 const CARTELLA_BACKUP = 'CRM Teatro — Backup';
 const GIORNI_DA_TENERE = 30;
 // Le bozze partono dall'indirizzo del teatro (alias «Invia come» del Gmail, via SMTP Aruba), non dal Gmail: così il
@@ -82,7 +88,7 @@ const GIORNI_DA_TENERE = 30;
 // la bozza nasce dal Gmail come prima.
 const MITTENTE = 'info@teatronazionalefirenze.it';
 // Cambia a ogni modifica del Postino: l'app la confronta con la sua copia e, se questa è vecchia, chiede di rincollarlo.
-const VERSIONE = '2026-12-14.1';
+const VERSIONE = '2026-12-23.1';
 const NOME_MITTENTE = 'Osaid El Debuch – Teatro Nazionale Firenze';
 /** Chi manda l'email dal gestionale appare nel mittente con il proprio nome: l'hotel legge lo stesso nome che trova
  *  nella firma (Osaid, 13/12/2026). Senza nome (giri automatici, bozze di Osaid) resta NOME_MITTENTE. */
@@ -346,7 +352,7 @@ function controllaPosta() {
     props.setProperty('VISTI', JSON.stringify(visti.slice(-400)));
     props.setProperty('POSTA_DAL', String(inizio));
     recuperaRichieste();
-  }]);
+  }, allineaOutlook]);
 }
 
 /** Una volta sola: le richieste generiche delle ultime due settimane, e i nostri invii, così le già risposte non restano aperte. */
@@ -376,6 +382,133 @@ function recuperaRichieste() {
   for (let i = 0; i < arrivati.length; i += 50) ok = chiamaRichieste('posta', { messaggi: arrivati.slice(i, i + 50) }) && ok;
   for (let i = 0; i < spediti.length; i += 50) ok = chiamaRichieste('inviati', { messaggi: spediti.slice(i, i + 50) }) && ok;
   if (ok) props.setProperty('RICHIESTE_RECUPERATE', String(Date.now()));
+}
+
+// ---------- Outlook e Gmail allineati ----------
+
+const ETICHETTA_OUTLOOK = 'Risposto da Outlook';
+
+/** Un giro di allineamento. Se il server non risponde non si perde niente: si riparte da dove si era rimasti. */
+function allineaOutlook() {
+  const props = PropertiesService.getScriptProperties();
+  // Lucchetto proprio: quello dello script serve alle bozze, che non devono aspettare questo.
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    // Finché l'allineamento è spento si chiede solo se è stato acceso, senza leggere la posta.
+    if (props.getProperty('ALLINEA') !== '1') {
+      if (chiamaAllinea({ sonda: true }).spento) return;
+      props.setProperty('ALLINEA', '1');
+    }
+    const inizio = Date.now();
+    const nuovi = nuoviPerOutlook(props);
+    const spediti = speditiPerOutlook(props);
+    // Chi non è in questo elenco è letto. Se i non letti fossero troppi l'elenco è incompleto, e il server lo sa.
+    const filiNonLetti = cerca('is:unread newer_than:8d -in:spam -in:trash', 0, 200);
+    const nonLetti = [];
+    messaggiDi(filiNonLetti).forEach(function (messaggi) {
+      messaggi.forEach(function (m) { if (m.isUnread()) nonLetti.push(m.getId()); });
+    });
+    const r = chiamaAllinea({
+      nuovi: nuovi.messaggi, spediti: spediti.messaggi, non_letti: nonLetti, completo: filiNonLetti.length < 200,
+      etichettati: JSON.parse(props.getProperty('ALLINEA_ETICHETTATI') || '[]'),
+    });
+    if (r.spento) { props.deleteProperty('ALLINEA'); return; }
+    props.deleteProperty('ALLINEA_ETICHETTATI');
+    props.setProperty('ALLINEA_NUOVI', JSON.stringify(nuovi.visti.slice(-400)));
+    props.setProperty('ALLINEA_NUOVI_DAL', String(inizio));
+    if (r.prova) return; // solo una prova: niente da cambiare, e gli invii si rimandano quando sarà acceso
+    const copiati = JSON.parse(props.getProperty('ALLINEA_SPEDITI') || '[]').concat(spediti.ids);
+    props.setProperty('ALLINEA_SPEDITI', JSON.stringify(copiati.slice(-400)));
+    if (!spediti.restano) props.setProperty('ALLINEA_SPEDITI_DAL', String(inizio));
+
+    segnaMessaggi(r.leggi, function (m) { GmailApp.markMessagesRead(m); });
+    segnaMessaggi(r.non_letti, function (m) { GmailApp.markMessagesUnread(m); });
+    const risposti = (r.risposti || []).slice(0, 50);
+    if (risposti.length) {
+      const etichetta = GmailApp.getUserLabelByName(ETICHETTA_OUTLOOK) || GmailApp.createLabel(ETICHETTA_OUTLOOK);
+      const fili = messaggiDaId(risposti).map(function (m) { return m.getThread(); });
+      if (fili.length) { conta(fili.length + 1); etichetta.addToThreads(fili); }
+      props.setProperty('ALLINEA_ETICHETTATI', JSON.stringify(risposti));
+    }
+  } catch (e) {
+    // Un guasto qui non è un guasto del Postino: l'avviso lo dà il Cruscotto (controlla_allineamento_posta). La quota sì.
+    if (quotaFinita(e)) throw e;
+    console.error(e);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function chiamaAllinea(dati) {
+  const r = UrlFetchApp.fetch(INDIRIZZO_ALLINEA, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-postino-chiave': chiaveOStop() },
+    payload: JSON.stringify(Object.assign({ azione: 'giro' }, dati)),
+    muteHttpExceptions: true,
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Allineamento con Outlook (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+
+function messaggiDaId(ids) {
+  const trovati = [];
+  (ids || []).forEach(function (id) {
+    try { conta(1); trovati.push(GmailApp.getMessageById(id)); } catch (e) { if (quotaFinita(e)) throw e; /* cancellato nel frattempo */ }
+  });
+  return trovati.filter(function (m) { return m; });
+}
+
+/** Al massimo 100 per giro (è il limite di Google): il resto lo richiede il server al giro dopo. */
+function segnaMessaggi(ids, fai) {
+  const messaggi = messaggiDaId((ids || []).slice(0, 100));
+  if (messaggi.length) { conta(1); fai(messaggi); }
+}
+
+/** I messaggi arrivati nel Gmail, con il loro identificativo universale: è quello che li fa ritrovare nella casella Aruba.
+ *  La prima volta si guardano gli ultimi 7 giorni. */
+function nuoviPerOutlook(props) {
+  const visti = JSON.parse(props.getProperty('ALLINEA_NUOVI') || '[]');
+  const giaVisti = new Set(visti);
+  const messaggi = [];
+  messaggiDi(cerca('-in:sent -in:drafts -in:spam -in:trash' + dopo(finestra('ALLINEA_NUOVI_DAL', 60, 7)), 0, 200)).forEach(function (tutti) {
+    tutti.forEach(function (m) {
+      const id = m.getId();
+      if (giaVisti.has(id) || m.isDraft() || m.getDate().getTime() < Date.now() - 7 * 86400000) return;
+      if (m.getFrom().toLowerCase().indexOf(MITTENTE) !== -1) return; // i nostri invii
+      conta(1);
+      messaggi.push({ id: id, message_id: m.getHeader('Message-ID'), data: m.getDate().toISOString() });
+      visti.push(id);
+    });
+  });
+  return { messaggi: messaggi, visti: visti };
+}
+
+/** Le email partite dal Gmail come info@, da copiare nella Posta inviata di Outlook: 15 per giro. */
+function speditiPerOutlook(props) {
+  const gia = new Set(JSON.parse(props.getProperty('ALLINEA_SPEDITI') || '[]'));
+  const candidati = [];
+  messaggiDi(cerca('in:sent' + dopo(finestra('ALLINEA_SPEDITI_DAL', 60, 1)), 0, 100)).forEach(function (tutti) {
+    tutti.forEach(function (m) {
+      if (gia.has(m.getId()) || m.isDraft() || m.getDate().getTime() < Date.now() - 2 * 86400000) return;
+      if (m.getFrom().toLowerCase().indexOf(MITTENTE) !== -1) candidati.push(m);
+    });
+  });
+  const ora = candidati.slice(0, 15);
+  return {
+    restano: candidati.length > ora.length,
+    ids: ora.map(function (m) { return m.getId(); }),
+    messaggi: ora.map(function (m) {
+      conta(3);
+      return {
+        message_id: m.getHeader('Message-ID'), risposta_a: m.getHeader('In-Reply-To'), da: m.getFrom(), a: m.getTo(), cc: m.getCc(),
+        oggetto: m.getSubject(), data: m.getDate().toISOString(), testo: m.getPlainBody().slice(0, 200000),
+        html: m.getBody().length <= 500000 ? m.getBody() : null,
+        allegati: m.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName(); }),
+      };
+    }),
+  };
 }
 
 // ---------- bozze Gmail ----------
