@@ -1,4 +1,4 @@
-import{C as e,Fn as t,Fr as n,G as r,Jr as i,Jt as a,Ln as o,Nr as s,Or as c,S as l,Sn as u,Wn as d,_i as f,_n as p,_t as m,at as h,gn as g,hi as _,hn as v,n as y,ui as b,v as x}from"./ui-bKmDkluP.js";import{t as S}from"./smartphone-B7Zjapv7.js";import{b as C,c as w,n as T}from"./store-BhvBa-av.js";import{L as E,N as D,Nt as O,R as k,a as ee,bt as A,et as j,nt as M,st as N,tt as P,z as F}from"./app-BZluHZGn.js";var I={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};I.node;var L=_(I),R=f(),z=`/**
+import{C as e,Fn as t,Fr as n,G as r,Jr as i,Jt as a,Ln as o,Nr as s,Or as c,S as l,Sn as u,Wn as d,_i as f,_n as p,_t as m,at as h,gn as g,hi as _,hn as v,n as y,ui as b,v as x}from"./ui-bKmDkluP.js";import{t as S}from"./smartphone-B7Zjapv7.js";import{b as C,c as w,n as T}from"./store-BhvBa-av.js";import{L as E,N as D,Nt as O,R as k,a as ee,bt as A,et as j,nt as M,st as N,tt as P,z as F}from"./app-CMjzUePC.js";var I={name:`upload`,size:24,node:[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]};I.node;var L=_(I),R=f(),z=`/**
  * Postino del CRM — Teatro Nazionale Firenze
  *
  * Vive nel Gmail teatronazionalefirenze@gmail.com (quello che importa info@ via POP3). Fa questi lavori, tutti senza
@@ -60,6 +60,9 @@ import{C as e,Fn as t,Fr as n,G as r,Jr as i,Jt as a,Ln as o,Nr as s,Or as c,S a
  *     e due le parti, le risposte partite da qui compaiono nella Posta inviata di Outlook, quelle partite da Outlook
  *     arrivano nel CRM e qui prendono l'etichetta «Risposto da Outlook».
  *
+ * 14. Ogni 5 minuti mette alle conversazioni in arrivo l'etichetta del loro gruppo (Agenzie, Hotel, CiaoFlorence, Solema,
+ *     Fornitori, Richieste generiche...): chi va dove lo decide il database. Non archivia e non segna lette.
+ *
  * Questo script invia solo le email per cui nel gestionale è stato premuto «Invia» e NON cancella posta: legge, crea bozze,
  * segna letto e non letto, cancella solo le bozze che il CRM ha tolto e archivia la sola posta di sistema. Su Drive scrive nella cartella di backup e, per il collegamento, crea documenti
  * Google nella cartella «Teatro Nazionale Firenze» e modifica solo documenti e fogli Google di proprietà del teatro
@@ -88,7 +91,7 @@ const GIORNI_DA_TENERE = 30;
 // la bozza nasce dal Gmail come prima.
 const MITTENTE = 'info@teatronazionalefirenze.it';
 // Cambia a ogni modifica del Postino: l'app la confronta con la sua copia e, se questa è vecchia, chiede di rincollarlo.
-const VERSIONE = '2026-12-23.1';
+const VERSIONE = '2026-12-30.1';
 const NOME_MITTENTE = 'Osaid El Debuch – Teatro Nazionale Firenze';
 /** Chi manda l'email dal gestionale appare nel mittente con il proprio nome: l'hotel legge lo stesso nome che trova
  *  nella firma (Osaid, 13/12/2026). Senza nome (giri automatici, bozze di Osaid) resta NOME_MITTENTE. */
@@ -352,7 +355,7 @@ function controllaPosta() {
     props.setProperty('VISTI', JSON.stringify(visti.slice(-400)));
     props.setProperty('POSTA_DAL', String(inizio));
     recuperaRichieste();
-  }, allineaOutlook]);
+  }, allineaOutlook, smistaPosta]);
 }
 
 /** Una volta sola: le richieste generiche delle ultime due settimane, e i nostri invii, così le già risposte non restano aperte. */
@@ -758,6 +761,68 @@ function riordinaSistema() {
   const etichetta = GmailApp.getUserLabelByName(ETICHETTA_SISTEMA) || GmailApp.createLabel(ETICHETTA_SISTEMA);
   etichetta.addToThreads(daSpostare);
   GmailApp.moveThreadsToArchive(daSpostare);
+}
+
+// ---------- posta divisa per gruppi ----------
+
+/** Mette a ogni conversazione in arrivo l'etichetta del suo gruppo (Agenzie, Hotel, Fornitori, CiaoFlorence…). Chi va in quale
+ *  gruppo lo decide il database (\`posta_smista\`), non questo codice. Si cercano solo le conversazioni con almeno un messaggio
+ *  senza gruppo: di solito nessuna, quindi costa una ricerca. Non archivia, non segna lette, non cancella niente.
+ *  Se una conversazione ha già un gruppo (anche messo a mano) resta quello. */
+function smistaPosta() {
+  const cache = CacheService.getScriptCache();
+  let nomi = JSON.parse(cache.get('GRUPPI_POSTA') || 'null');
+  if (!nomi) {
+    nomi = chiamaRpc('posta_smista', { chiave: chiaveOStop(), fili: [] }).etichette;
+    cache.put('GRUPPI_POSTA', JSON.stringify(nomi), 21600);
+  }
+  const props = PropertiesService.getScriptProperties();
+  const fatti = JSON.parse(props.getProperty('SMISTATI') || '{}');
+  const ricerca = 'in:inbox' + nomi.map(function (n) { return ' -label:' + n.toLowerCase().replace(/ /g, '-'); }).join('');
+  const fili = cerca(ricerca, 0, 100);
+  if (!fili.length) return;
+  const perGruppo = {};
+  const aggiungi = function (nome, i) { (perGruppo[nome] = perGruppo[nome] || []).push(fili[i]); };
+  const daChiedere = [];
+  const lavorati = {};
+  messaggiDi(fili).forEach(function (tutti, i) {
+    const messaggi = tutti.filter(function (m) { return !m.isDraft(); });
+    const id = fili[i].getId();
+    if (!messaggi.length) return;
+    const ultimo = messaggi[messaggi.length - 1].getId();
+    if (fatti[id] === ultimo) return; // già fatta: non si ripete all'infinito
+    lavorati[id] = ultimo;
+    conta(1);
+    const gia = fili[i].getLabels().map(function (e) { return e.getName(); }).filter(function (n) { return nomi.indexOf(n) !== -1; });
+    if (gia.length) {
+      gia.forEach(function (n) { aggiungi(n, i); });
+      return;
+    }
+    const da = [];
+    const a = [];
+    messaggi.forEach(function (m) {
+      indirizziIn(m.getFrom()).forEach(function (e) { if (da.indexOf(e) === -1) da.push(e); });
+      indirizziIn(m.getTo()).forEach(function (e) { if (a.indexOf(e) === -1 && a.length < 20) a.push(e); });
+    });
+    daChiedere.push({ i: i, id: id, da: da, a: a });
+  });
+  if (daChiedere.length) {
+    const r = chiamaRpc('posta_smista', {
+      chiave: chiaveOStop(),
+      fili: daChiedere.map(function (f) { return { id: f.id, da: f.da, a: f.a }; }),
+    });
+    daChiedere.forEach(function (f) { (r.fili[f.id] || []).forEach(function (n) { aggiungi(n, f.i); }); });
+  }
+  Object.keys(perGruppo).forEach(function (nome) {
+    conta(2);
+    (GmailApp.getUserLabelByName(nome) || GmailApp.createLabel(nome)).addToThreads(perGruppo[nome]);
+  });
+  // Si ricordano le ultime 150 conversazioni (una proprietà tiene al massimo 9 KB).
+  const nuovi = Object.keys(lavorati).map(function (k) { return [k, lavorati[k]]; });
+  const vecchi = Object.keys(fatti).filter(function (k) { return !lavorati[k]; }).map(function (k) { return [k, fatti[k]]; });
+  const tenuti = {};
+  nuovi.concat(vecchi).slice(0, 150).forEach(function (x) { tenuti[x[0]] = x[1]; });
+  props.setProperty('SMISTATI', JSON.stringify(tenuti));
 }
 
 // ---------- report DMARC ----------
